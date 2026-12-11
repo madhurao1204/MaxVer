@@ -40,6 +40,7 @@
         <a href="#championships" data-nav data-cursor="TITLES">Titles</a>
         <a href="#timeline" data-nav data-cursor="SEASONS">Seasons</a>
         <a href="#records" data-nav data-cursor="RECORDS">Records</a>
+        <a href="#helmet-gallery" data-nav data-cursor="GALLERY">Helmets</a>
       </nav>
 
       <div class="start-lights" aria-hidden="true" title="F1 Pitwall Telemetry Active">
@@ -76,7 +77,8 @@ SECTOR    HERO
 STATE     IDLE</pre>
 
       <div class="hud-actions">
-        <button type="button" id="btn-visor" data-cursor="VISOR">LOCK HELMET</button>
+        <button type="button" id="btn-scene" data-cursor="CARD">NEXT PHOTO</button>
+        <button type="button" id="btn-visor" data-cursor="FOIL">FOIL STYLE</button>
         <button type="button" id="btn-toggle" data-cursor="LENIS">STOP</button>
         <button type="button" id="btn-top" data-cursor="TOP">TOP</button>
       </div>
@@ -89,26 +91,12 @@ STATE     IDLE</pre>
 
     <main id="top">
       <!-- ================================================================
-           00 / HERO: Full-Bleed Lando-Style Face <-> Helmet Fluid Stage
+           00 / HERO: Editorial Left + 3D WebGL2 HoloCard Right Showcase Box
            ================================================================ -->
-      <section class="hero" data-sector="HERO" id="helmet-stage">
-        <canvas id="helmet-canvas" class="hero-helmet-canvas"></canvas>
-        <div class="hero-scrim" aria-hidden="true"></div>
+      <section class="hero" data-sector="HERO">
         <canvas id="hero-track-canvas" class="hero-track-canvas" aria-hidden="true"></canvas>
 
-        <div class="hero-visor-hud" aria-hidden="true">
-          <div class="helmet-hud-pill">
-            <span class="live-pulse"></span>
-            <span id="visor-mode-label">VISOR // MOVE CURSOR ANYWHERE TO REVEAL HELMET</span>
-          </div>
-          <div class="helmet-hud-pill muted">
-            <span>AD-PORTRAIT</span>
-            <span class="sep">⇄</span>
-            <span>LV-HELMET #3</span>
-          </div>
-        </div>
-
-        <div class="hero-grid full-bleed">
+        <div class="hero-grid">
           <div class="hero-copy">
             <div class="hero-kicker">
               <span class="volt-pill">4× F1 WORLD CHAMPION</span>
@@ -143,12 +131,34 @@ STATE     IDLE</pre>
             </div>
 
             <p class="hero-lead">
-              Born 30 September 1997 in Hasselt, Belgium — racing under the Dutch flag. Sweep your cursor across the full front page to melt between <strong>Max's Face</strong> and his <strong>2026 #3 Helmet</strong> in real-time WebGL2 fluid physics.
+              Born 30 September 1997 in Hasselt, Belgium — racing under the Dutch flag. Move your cursor over the <strong>3D F1 Collector Box</strong> to tilt prismatic foil light across the frame while keeping <strong>Max's face</strong> crystal clear, or switch between podium, trophy, and #03 helmet editions.
             </p>
 
             <div class="hero-cta-row">
               <a href="#circuits" class="cta-btn volt" data-cursor="SIMULATE">LAUNCH CIRCUIT LAB →</a>
               <a href="#offtrack" class="cta-btn ghost" data-cursor="BIODATA">OFF TRACK DOSSIER ↓</a>
+            </div>
+          </div>
+
+          <div class="hero-card-stage" id="helmet-stage" data-cursor="TILT">
+            <div class="hero-card-glow" aria-hidden="true"></div>
+            <div class="hero-card-rotor" id="hero-card-rotor">
+              <canvas id="helmet-canvas" class="hero-card-canvas"></canvas>
+              <div class="card-top-pills" aria-hidden="true">
+                <span class="helmet-hud-pill">
+                  <span class="live-pulse"></span>
+                  <span id="visor-mode-label">ANAMORPHIC CHROME // FACE CLEAR</span>
+                </span>
+                <span class="helmet-hud-pill muted">
+                  <span id="scene-pair-label">01 / SILVERSTONE PODIUM TROPHY</span>
+                </span>
+              </div>
+            </div>
+            <div class="card-deck-bar" role="tablist" aria-label="Collector card photo editions">
+              <button type="button" class="card-deck-btn is-active" data-card-idx="0">01 PODIUM</button>
+              <button type="button" class="card-deck-btn" data-card-idx="1">02 TROPHY</button>
+              <button type="button" class="card-deck-btn" data-card-idx="2">03 HELMET</button>
+              <button type="button" class="card-deck-btn" data-card-idx="3">04 PORTRAIT</button>
             </div>
           </div>
         </div>
@@ -238,9 +248,9 @@ STATE     IDLE</pre>
       </section>
 
       <!-- ================================================================
-           02 / VANTA.NET WEBGL TELEMETRY ARENA (CountUp + DecryptedText)
+           02 / VANTA.GLOBE 3D WORLD TELEMETRY ARENA (CountUp + DecryptedText)
            ================================================================ -->
-      <section id="telemetry" class="vanta-band" data-sector="TELEMETRY">
+      <section id="telemetry" class="vanta-band telemetry-globe-band" data-sector="TELEMETRY">
         <div id="vanta-telemetry" class="vanta-bg" aria-hidden="true"></div>
         <div class="container relative-z">
           <div class="section-head" data-reveal>
@@ -544,6 +554,112 @@ STATE     IDLE</pre>
         </div>
       </section>
 
+      <!-- ================================================================
+           07 / 2026 #03 HELMET GALLERY (Spotlight + Multi-Angle Photo Deck)
+           ================================================================ -->
+      <section id="helmet-gallery" class="helmet-gallery-band" data-sector="HELMET">
+        <div class="container">
+          <div class="gallery-head-row" data-reveal>
+            <div>
+              <span class="kicker-pill volt">07 // SCHUBERTH SF4 · STUDIO ARCHIVE</span>
+              <h2 class="display-h2" data-decrypt>2026 #03 HELMET GALLERY</h2>
+              <p class="studio-sub">
+                Sapphire metallic glitter shell paired with Oracle Red Bull &amp; Ford Racing liveries. Select any studio angle below to inspect in high resolution.
+              </p>
+            </div>
+            <div class="gallery-nav-controls">
+              <button type="button" class="gallery-nav-btn" id="gal-prev" aria-label="Previous helmet photo">← PREV</button>
+              <button type="button" class="gallery-nav-btn" id="gal-next" aria-label="Next helmet photo">NEXT →</button>
+              <button type="button" class="gallery-nav-btn volt" id="gal-zoom" aria-label="Expand full screen">EXPAND ⤢</button>
+            </div>
+          </div>
+
+          <div class="gallery-layout" data-reveal>
+            <!-- Main Featured Spotlight Image -->
+            <figure class="gallery-spotlight" data-cursor="EXPAND" id="gallery-spotlight">
+              <img
+                id="gallery-main-img"
+                src="./helmet1.avif"
+                alt="Max Verstappen 2026 Sparkle Blue Red Bull Ford Helmet Front Elevation"
+              />
+              <figcaption class="gallery-caption-bar">
+                <div class="gallery-meta-left">
+                  <span class="volt-pill" id="gallery-active-idx">01 / 03</span>
+                  <strong id="gallery-active-title">FRONT ELEVATION · FORD RACING SPARKLE SHELL</strong>
+                </div>
+                <span class="gallery-active-note" id="gallery-active-note">
+                  ORACLE · RED BULL · GATE · TAG HEUER · SAPPHIRE METAL FLAKE
+                </span>
+              </figcaption>
+            </figure>
+
+            <!-- Multi-Angle Gallery Thumbnails + Studio Card Deck -->
+            <div class="gallery-thumbs-grid" role="list" aria-label="Helmet gallery frames">
+              <button
+                type="button"
+                class="gallery-tile is-active"
+                data-gal-idx="0"
+                data-src="./helmet1.avif"
+                data-title="FRONT ELEVATION · FORD RACING SPARKLE SHELL"
+                data-note="ORACLE · RED BULL · GATE · TAG HEUER · SAPPHIRE METAL FLAKE"
+              >
+                <div class="tile-thumb-wrap">
+                  <img src="./helmet1.avif" alt="Max Verstappen 2026 helmet front view" loading="lazy" />
+                </div>
+                <div class="tile-info">
+                  <span class="tile-num">01 // FRONT STUDIO</span>
+                  <strong>SAPPHIRE METAL FLAKE</strong>
+                  <span class="tile-sub">Direct symmmetric aero intake &amp; Oracle visor brow</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="gallery-tile"
+                data-gal-idx="1"
+                data-src="./helmet2.avif"
+                data-title="SIDE PROFILE · RED BULL SUNBURST &amp; CHROME MURAL"
+                data-note="RED BULL · HEINEKEN 0.0 · FORD RACING · VIAPLAY · CUSTOM REAR ART"
+              >
+                <div class="tile-thumb-wrap">
+                  <img src="./helmet2.avif" alt="Max Verstappen 2026 helmet side profile" loading="lazy" />
+                </div>
+                <div class="tile-info">
+                  <span class="tile-num">02 // LEFT PROFILE</span>
+                  <strong>RED BULL &amp; REAR ART</strong>
+                  <span class="tile-sub">Metallic crimson bull, gold flake sun disc &amp; signature</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="gallery-tile"
+                data-gal-idx="2"
+                data-src="./assets/ad-portrait-2026.jpg"
+                data-title="RB22 COCKPIT CROWN · TRIBUTE #03 AERO SHELL"
+                data-note="CAR #03 · PEARL WHITE &amp; RED LION CROWN · CLEAR AERO SCOOPS"
+              >
+                <div class="tile-thumb-wrap">
+                  <img src="./assets/ad-portrait-2026.jpg" alt="Max Verstappen RB22 cockpit helmet crown view" loading="lazy" />
+                </div>
+                <div class="tile-info">
+                  <span class="tile-num">03 // COCKPIT CROWN</span>
+                  <strong>RB22 #03 TRACK SPEC</strong>
+                  <span class="tile-sub">Overhead halo frame showing lion crown &amp; aero vents</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clean Lightbox Modal -->
+        <div class="gallery-lightbox" id="gallery-lightbox" hidden role="dialog" aria-modal="true" aria-label="Full screen helmet view">
+          <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close fullscreen view">✕ CLOSE</button>
+          <img id="lightbox-img" src="./helmet1.avif" alt="Fullscreen helmet studio view" />
+          <div class="lightbox-cap" id="lightbox-cap">FRONT ELEVATION · FORD RACING SPARKLE SHELL</div>
+        </div>
+      </section>
+
       <footer class="site-footer" data-sector="FOOTER">
         <div class="container footer-inner">
           <div>
@@ -557,7 +673,7 @@ STATE     IDLE</pre>
 
     <!-- Local standalone Vanta & Three.js bundles -->
     <script src="./vendor/three.r134.min.js"></script>
-    <script src="./vendor/vanta.net.min.js"></script>
+    <script src="./vendor/vanta.globe.min.js"></script>
     <script src="./vendor/vanta.fog.min.js"></script>
     <script type="module" src="./main.js"></script>
   </body>

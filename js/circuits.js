@@ -327,21 +327,20 @@ export function initCircuitLab({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle telemetry grid
+      // Subtle telemetry dot-matrix + radar rings (React Bits DotGrid / Radar style)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+      for (let x = 24; x < width; x += 36) {
+        for (let y = 24; y < height; y += 36) {
+          ctx.fillRect(x, y, 1.5, 1.5);
+        }
+      }
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
       ctx.lineWidth = 1;
-      for (let x = 0; x < width; x += 48) {
+      [0.24, 0.42, 0.6].forEach((r) => {
         ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
+        ctx.arc(width * 0.5, height * 0.5, Math.min(width, height) * r, 0, Math.PI * 2);
         ctx.stroke();
-      }
-      for (let y = 0; y < height; y += 48) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
-        ctx.stroke();
-      }
+      });
 
       // Outer asphalt track ribbon
       ctx.beginPath();

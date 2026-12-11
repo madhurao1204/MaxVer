@@ -1,87 +1,54 @@
 /**
- * WebGL2 ping-pong fluid blob mask revealing Max's helmet underneath his portrait,
- * adapted from React Bits HalftoneReveal FBO trail + OFF+BRAND liquid cursor mask.
- * Falls back cleanly to a 2D canvas radial blob trail if WebGL2 is unavailable.
+ * WebGL2 3D Optical Glass & Editorial Color-Grade Auto-Cycling Showcase Card
+ * (adapted from react-bits-main GlareHover, ReflectiveCard & HoloCard spring physics).
+ * Automatically cycles through the 4 photo editions with a silky optical glass cross-dissolve,
+ * clean editorial photo grades, swept studio glare beam, and clear facial tone preservation.
  */
 
 const VERTEX_SRC = `#version 300 es
-in vec2 aPos;
+const vec2 corners[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+out vec2 vUv;
 void main() {
-  gl_Position = vec4(aPos, 0.0, 1.0);
+  vUv = corners[gl_VertexID] * 0.5 + 0.5;
+  gl_Position = vec4(corners[gl_VertexID], 0.0, 1.0);
 }`;
 
-const MASK_FRAG_SRC = `#version 300 es
+const CARD_FRAG = `#version 300 es
 precision highp float;
-uniform sampler2D uPrev;
-uniform vec2 uTexSize;
-uniform vec2 uView;
-uniform vec2 uFrom;
-uniform vec2 uTo;
-uniform float uRadius;
-uniform float uFade;
-uniform float uStrength;
-uniform float uTime;
+
+in vec2 vUv;
 out vec4 outColor;
 
-float segDist(vec2 p, vec2 a, vec2 b) {
-  vec2 ab = b - a;
-  float h = clamp(dot(p - a, ab) / max(dot(ab, ab), 0.0001), 0.0, 1.0);
-  return length(p - a - ab * h);
-}
+uniform sampler2D uArt;
+uniform sampler2D uArtNext;
+uniform vec2 uSize;
+uniform vec2 uTexSize;
+uniform vec2 uFocus;
+uniform float uZoom;
+uniform vec2 uFaceCenter;
+uniform vec2 uFaceRadii;
+uniform vec2 uNextTexSize;
+uniform vec2 uNextFocus;
+uniform float uNextZoom;
+uniform vec2 uNextFaceCenter;
+uniform vec2 uNextFaceRadii;
+uniform float uBlend;
+uniform float uAspect;
+uniform vec2 uTilt;
+uniform vec2 uLight;
+uniform int uPreset;
+uniform float uFrame;
+uniform float uRadius;
+uniform vec3 uRimColor;
+uniform float uTime;
 
 float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
 }
 
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-    f.y
-  );
-}
-
-void main() {
-  vec2 uv = gl_FragCoord.xy / uTexSize;
-  vec2 p = vec2(uv.x, 1.0 - uv.y) * uView;
-
-  // Gentle outward fluid diffusion + organic advection
-  vec2 px = 1.0 / uTexSize;
-  float c = texture(uPrev, uv).r;
-  float n1 = texture(uPrev, uv + vec2(px.x, 0.0)).r;
-  float n2 = texture(uPrev, uv - vec2(px.x, 0.0)).r;
-  float n3 = texture(uPrev, uv + vec2(0.0, px.y)).r;
-  float n4 = texture(uPrev, uv - vec2(0.0, px.y)).r;
-  float blurred = c * 0.68 + (n1 + n2 + n3 + n4) * 0.08;
-  float trail = max(blurred - uFade, 0.0);
-
-  // Organic wobble along the brush edge so the reveal feels truly liquid
-  float wobble = (noise(p * 0.018 + vec2(uTime * 0.7, -uTime * 0.5)) - 0.5) * uRadius * 0.42;
-  float dist = segDist(p, uFrom, uTo) + wobble;
-  float band = max(uRadius * 0.55, 8.0);
-  float brush = clamp((uRadius - dist) / band, 0.0, 1.0);
-  brush = brush * brush * (3.0 - 2.0 * brush);
-
-  outColor = vec4(clamp(max(trail, brush * uStrength), 0.0, 1.0), 0.0, 0.0, 1.0);
-}`;
-
-const VIEW_FRAG_SRC = `#version 300 es
-precision highp float;
-uniform sampler2D uFace;
-uniform sampler2D uHelmet;
-uniform sampler2D uMask;
-uniform vec2 uView;
-uniform vec2 uFaceRes;
-uniform vec2 uHelmetRes;
-uniform float uTime;
-uniform float uLockMix;
-uniform vec2 uPointerNorm;
-out vec4 outColor;
-
-vec2 coverUv(vec2 uv, vec2 viewSize, vec2 texSize, vec2 focus) {
+vec2 coverUv(vec2 uv, vec2 viewSize, vec2 texSize, vec2 focus, float zoom) {
   float viewAspect = viewSize.x / max(viewSize.y, 1.0);
   float texAspect = texSize.x / max(texSize.y, 1.0);
   vec2 scale = vec2(1.0);
@@ -90,69 +57,168 @@ vec2 coverUv(vec2 uv, vec2 viewSize, vec2 texSize, vec2 focus) {
   } else {
     scale.x = viewAspect / texAspect;
   }
-  return (uv - focus) * scale + focus;
+  return (uv - focus) * (scale / zoom) + focus;
 }
 
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453);
+vec3 sCurve(vec3 c, float strength) {
+  return mix(c, c * c * (3.0 - 2.0 * c), strength);
 }
 
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-    f.y
-  );
+float faceMask(vec2 imgUv, vec2 fc, vec2 fr) {
+  if (fr.x <= 0.01) return 0.0;
+  return 1.0 - smoothstep(0.72, 1.40, length((imgUv - fc) / fr));
 }
 
 void main() {
-  vec2 uv = vec2(gl_FragCoord.x / uView.x, 1.0 - gl_FragCoord.y / uView.y);
-  vec2 maskUv = vec2(uv.x, 1.0 - uv.y);
+  vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+  vec2 p = vec2(uv.x, uv.y * uAspect);
+  vec2 center = vec2(0.5, 0.5 * uAspect);
+  vec2 q = abs(p - center) - center + uRadius;
+  float outside = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
+  float pixel = 1.0 / max(uSize.x, 1.0);
+  float alpha = clamp(0.5 - outside / pixel, 0.0, 1.0);
+  if (alpha <= 0.001) {
+    outColor = vec4(0.0);
+    return;
+  }
 
-  // Sample liquid trail and add subtle ambient organic breathing pulse
-  float rawMask = texture(uMask, maskUv).r;
-  float ambientField = noise(uv * 5.0 + vec2(uTime * 0.25, -uTime * 0.18));
-  float liquid = clamp(rawMask + (ambientField - 0.5) * 0.14 * step(0.02, rawMask), 0.0, 1.0);
+  vec2 imgUvA = coverUv(uv, uSize, uTexSize, uFocus, uZoom);
+  vec2 imgUvB = coverUv(uv, uSize, uNextTexSize, uNextFocus, uNextZoom);
 
-  // Thresholded liquid metaball cut with crisp molten edge
-  float reveal = smoothstep(0.24, 0.52, max(liquid, uLockMix));
-  float rim = smoothstep(0.18, 0.34, liquid) * (1.0 - smoothstep(0.38, 0.58, liquid));
-  rim *= (1.0 - uLockMix);
+  vec3 artA = pow(texture(uArt, clamp(imgUvA, 0.001, 0.999)).rgb, vec3(2.2));
+  vec3 artB = pow(texture(uArtNext, clamp(imgUvB, 0.001, 0.999)).rgb, vec3(2.2));
 
-  // Subtle parallax depth shift between portrait & helmet
-  vec2 parallax = (uPointerNorm - 0.5) * 0.022;
-  vec2 faceUv = coverUv(uv + parallax * 0.55, uView, uFaceRes, vec2(0.45, 0.24));
-  vec2 helmetUv = coverUv(uv - parallax * 1.15, uView, uHelmetRes, vec2(0.58, 0.48));
+  // Smooth optical wipe + crossfade across the card
+  float wipeCoord = uv.x * 0.65 + uv.y * 0.35;
+  float edgePos = mix(-0.35, 1.35, clamp(uBlend, 0.0, 1.0));
+  float wipe = 1.0 - smoothstep(edgePos - 0.35, edgePos + 0.08, wipeCoord);
+  float mixAmt = mix(uBlend, wipe, 0.45);
+  vec3 art = mix(artA, artB, mixAmt);
 
-  // Chromatic aberration shimmer right along the liquid rim
-  vec2 aberr = vec2(0.0055, 0.002) * rim;
-  vec3 faceCol = texture(uFace, clamp(faceUv, 0.001, 0.999)).rgb;
-  float hr = texture(uHelmet, clamp(helmetUv + aberr, 0.001, 0.999)).r;
-  float hg = texture(uHelmet, clamp(helmetUv, 0.001, 0.999)).g;
-  float hb = texture(uHelmet, clamp(helmetUv - aberr, 0.001, 0.999)).b;
-  vec3 helmetCol = vec3(hr, hg, hb);
+  // Protect natural facial skin tones & detail on both incoming and outgoing frames
+  float faceProtect = mix(
+    faceMask(imgUvA, uFaceCenter, uFaceRadii),
+    faceMask(imgUvB, uNextFaceCenter, uNextFaceRadii),
+    mixAmt
+  );
 
-  vec3 col = mix(faceCol, helmetCol, reveal);
+  // 3D directional lighting from mouse / spring tilt
+  mat3 rx = mat3(1.0, 0.0, 0.0, 0.0, cos(uTilt.x), sin(uTilt.x), 0.0, -sin(uTilt.x), cos(uTilt.x));
+  mat3 ry = mat3(cos(uTilt.y), 0.0, -sin(uTilt.y), 0.0, 1.0, 0.0, sin(uTilt.y), 0.0, cos(uTilt.y));
+  mat3 turn = rx * ry;
+  vec3 world = turn * vec3(p - center, 0.0);
+  vec3 view = normalize(transpose(turn) * (vec3(0.0, 0.0, 2.3) - world));
+  vec3 lamp = vec3((uLight - 0.5) * vec2(1.25, 1.25 * uAspect), 0.95);
+  vec3 light = normalize(transpose(turn) * (lamp - world));
+  vec3 halfway = normalize(light + view);
 
-  // Electric Papaya-Crimson -> Hyper Volt boundary energy (signature F1 glow)
-  vec3 rimColor = mix(vec3(1.0, 0.16, 0.0), vec3(0.82, 1.0, 0.0), 0.45 + 0.45 * sin(uTime * 2.2 + uv.x * 6.0));
-  col += rimColor * rim * 0.65;
+  float border = 1.0 - smoothstep(uFrame - pixel, uFrame + pixel, -outside);
+  float edgeGlowZone = smoothstep(0.32, 0.0, -outside);
+  float vig = smoothstep(0.95, 0.25, length((uv - 0.5) * vec2(1.05, 0.92)));
 
-  // Subtle topographic grid shimmer inside helmet reveal
-  float scan = sin(gl_FragCoord.y * 0.35 + uTime * 3.0) * 0.015 * reveal;
-  col += scan;
+  vec3 graded = art;
+  if (uPreset == 0) {
+    vec3 shadowCool = mix(vec3(0.01, 0.02, 0.04), vec3(0.0), smoothstep(0.02, 0.35, dot(art, vec3(0.299, 0.587, 0.114))));
+    graded = sCurve(art, 0.42) + shadowCool * (1.0 - faceProtect);
+    graded *= mix(0.84, 1.04, mix(vig, 1.0, faceProtect));
+  } else if (uPreset == 1) {
+    float luma = dot(art, vec3(0.2126, 0.7152, 0.0722));
+    vec3 coolGrade = mix(vec3(luma * 0.86, luma * 0.98, luma * 1.12), art, 0.45);
+    graded = mix(sCurve(coolGrade, 0.38), sCurve(art, 0.25), faceProtect);
+    graded *= mix(0.82, 1.02, mix(vig, 1.0, faceProtect));
+  } else if (uPreset == 2) {
+    float luma = dot(art, vec3(0.2126, 0.7152, 0.0722));
+    vec3 mono = vec3(pow(clamp(luma, 0.0, 1.0), 1.15) * 0.92);
+    graded = mix(mono, sCurve(art, 0.22), clamp(faceProtect * 1.15 + 0.12, 0.0, 1.0));
+    graded *= mix(0.76, 1.03, mix(vig, 1.0, faceProtect));
+  } else {
+    vec3 warmTone = vec3(art.r * 1.12, art.g * 1.03, art.b * 0.86);
+    graded = mix(sCurve(warmTone, 0.35), sCurve(art, 0.22), faceProtect);
+    graded *= mix(0.82, 1.04, mix(vig, 1.0, faceProtect));
+  }
 
-  outColor = vec4(col, 1.0);
+  // Swept studio glare beam + subtle transition shimmer
+  vec2 beamDir = normalize(vec2(0.78, -0.62));
+  float beamCoord = dot(uv - uLight, beamDir);
+  float sweepBeam = exp(-beamCoord * beamCoord * 22.0) * 0.16;
+  float transSheen = exp(-pow(wipeCoord - edgePos, 2.0) * 45.0) * sin(clamp(uBlend, 0.0, 1.0) * 3.14159) * 0.14;
+  float softSpec = pow(max(halfway.z, 0.0), 14.0) * 0.08 + pow(max(halfway.z, 0.0), 64.0) * 0.14;
+  float glassFactor = 1.0 - faceProtect * 0.85;
+
+  vec3 col = graded;
+  col += uRimColor * edgeGlowZone * (0.025 + 0.045 * pow(max(halfway.z, 0.0), 4.0)) * (1.0 - faceProtect);
+  col += vec3(0.96, 0.99, 1.0) * (sweepBeam + softSpec + transSheen) * glassFactor;
+
+  float grain = (hash(uv * uSize + fract(uTime * 17.0)) - 0.5) * 0.018 * (1.0 - faceProtect * 0.7);
+  col += grain;
+
+  float rimCatch = 0.26 + 0.74 * pow(max(dot(normalize(vec3((uv - 0.5) * 1.6, 0.65)), light), 0.0), 5.0);
+  col = mix(col, uRimColor * rimCatch, border * 0.92);
+
+  col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+  outColor = vec4(col * alpha, alpha);
 }`;
+
+const FILTER_PRESETS = [
+  { id: 0, name: 'ANAMORPHIC CHROME', rimColor: [0.82, 1.0, 0.08] },
+  { id: 1, name: 'TITANIUM CYAN', rimColor: [0.22, 0.90, 1.0] },
+  { id: 2, name: 'CARBON NOIR SELECT', rimColor: [0.85, 1.0, 0.14] },
+  { id: 3, name: 'CHAMPION GOLD', rimColor: [1.0, 0.74, 0.22] },
+];
+
+export const HERO_SCENES = [
+  {
+    id: 'sp-podium',
+    tag: '01 / SILVERSTONE PODIUM TROPHY',
+    label: '01 / PODIUM TROPHY',
+    src: './assets/sp-podium-2026.jpg',
+    focus: [0.46, 0.45],
+    zoom: 1.12,
+    faceCenter: [0.54, 0.56],
+    faceRadii: [0.13, 0.16],
+  },
+  {
+    id: 'ad-trophy',
+    tag: '02 / ABU DHABI STAIRWELL TROPHY',
+    label: '02 / ABU DHABI TROPHY',
+    src: './assets/ad-trophy-2026.jpg',
+    focus: [0.48, 0.36],
+    zoom: 1.28,
+    faceCenter: [0.49, 0.31],
+    faceRadii: [0.09, 0.12],
+  },
+  {
+    id: 'cockpit-helmet',
+    tag: '03 / RB22 #03 HELMET COCKPIT',
+    label: '03 / #03 HELMET',
+    src: './assets/ad-portrait-2026.jpg',
+    focus: [0.56, 0.47],
+    zoom: 1.12,
+    faceCenter: [0.5, 0.5],
+    faceRadii: [0.0, 0.0],
+  },
+  {
+    id: 'paddock-portrait',
+    tag: '04 / PADDOCK CAP PORTRAIT',
+    label: '04 / PADDOCK PORTRAIT',
+    src: './assets/lv-helmet-2026.jpg',
+    focus: [0.44, 0.45],
+    zoom: 1.09,
+    faceCenter: [0.43, 0.46],
+    faceRadii: [0.20, 0.24],
+  },
+];
+
+const AUTO_SWITCH_MS = 2800;
+const TRANSITION_SEC = 0.75;
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.decoding = 'async';
-    img.onload = () => resolve(img);
+    img.onload = async () => {
+      try { if (img.decode) await img.decode(); } catch {}
+      resolve(img);
+    };
     img.onerror = reject;
     img.src = src;
   });
@@ -165,299 +231,298 @@ function compileShader(gl, type, src) {
   if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
     const err = gl.getShaderInfoLog(sh);
     gl.deleteShader(sh);
-    throw new Error(err || 'Shader compile failed');
+    throw new Error(err || 'Card shader compile error');
   }
   return sh;
 }
 
-function createProgram(gl, vSrc, fSrc) {
-  const prog = gl.createProgram();
-  const vs = compileShader(gl, gl.VERTEX_SHADER, vSrc);
-  const fs = compileShader(gl, gl.FRAGMENT_SHADER, fSrc);
-  gl.attachShader(prog, vs);
-  gl.attachShader(prog, fs);
-  gl.linkProgram(prog);
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    throw new Error(gl.getProgramInfoLog(prog) || 'Program link failed');
-  }
-  return prog;
-}
-
-function createTarget(gl, w, h) {
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-
-  const fbo = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-  gl.clearColor(0, 0, 0, 1);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  return { tex, fbo, w, h };
-}
-
-function createImageTexture(gl, img) {
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  return tex;
-}
-
 /**
- * Mounts the interactive Face-to-Helmet fluid blob reveal on `stageEl`.
- * Returns a controller with `step(timeMs)`, `toggleLock()`, and `setMode(mode)`.
+ * Mounts the auto-cycling 3D Optical Photo-Grade Showcase Card inside the right hero box.
  */
 export async function initHelmetReveal({
   stageEl,
   canvasEl,
-  faceSrc,
-  helmetSrc,
+  scenes = HERO_SCENES,
   onModeChange,
+  onSceneChange,
   prefersReducedMotion = false,
 }) {
   if (!stageEl || !canvasEl) return null;
 
-  const [faceImg, helmetImg] = await Promise.all([loadImage(faceSrc), loadImage(helmetSrc)]);
-  const gl = canvasEl.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
-
   const state = {
-    locked: false,
-    lockMix: 0,
+    currIdx: 0,
+    nextIdx: 0,
+    transitioning: false,
+    blend: 0,
+    lastSwitchAt: performance.now(),
+    presetIdx: 0,
+    hovering: false,
+    px: 0.5,
+    py: 0.5,
+    tiltX: 0,
+    tiltY: 0,
+    velX: 0,
+    velY: 0,
+    lightX: 0.5,
+    lightY: 0.42,
+    lightVx: 0,
+    lightVy: 0,
+    idlePhase: 0,
     width: 1,
     height: 1,
     dpr: 1,
-    pointerX: 0.5,
-    pointerY: 0.45,
-    prevX: 0.5,
-    prevY: 0.45,
-    targetX: 0.5,
-    targetY: 0.45,
-    hovering: false,
-    strength: 0,
-    idleAngle: 0,
   };
 
-  const updatePointer = (clientX, clientY) => {
-    const rect = stageEl.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    state.targetX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    state.targetY = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-    state.hovering = true;
-    state.strength = 1;
-  };
-
-  stageEl.addEventListener('pointerenter', (e) => updatePointer(e.clientX, e.clientY));
-  stageEl.addEventListener('pointermove', (e) => updatePointer(e.clientX, e.clientY));
-  stageEl.addEventListener('pointerdown', (e) => {
-    updatePointer(e.clientX, e.clientY);
-    state.strength = 1;
-  });
-  stageEl.addEventListener('pointerleave', () => {
-    state.hovering = false;
-  });
-
-  if (!gl) {
-    // 2D fallback: radial spotlight mask
-    const ctx = canvasEl.getContext('2d');
-    const resize2d = () => {
-      const rect = stageEl.getBoundingClientRect();
-      state.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      state.width = Math.max(1, rect.width);
-      state.height = Math.max(1, rect.height);
-      canvasEl.width = Math.round(state.width * state.dpr);
-      canvasEl.height = Math.round(state.height * state.dpr);
-    };
-    resize2d();
-    new ResizeObserver(resize2d).observe(stageEl);
-
-    return {
-      toggleLock() {
-        state.locked = !state.locked;
-        onModeChange?.(state.locked);
-        return state.locked;
-      },
-      step() {
-        if (!ctx) return;
-        state.lockMix += ((state.locked ? 1 : 0) - state.lockMix) * 0.1;
-        state.pointerX += (state.targetX - state.pointerX) * 0.16;
-        state.pointerY += (state.targetY - state.pointerY) * 0.16;
-        const w = canvasEl.width;
-        const h = canvasEl.height;
-        ctx.clearRect(0, 0, w, h);
-        ctx.drawImage(faceImg, 0, 0, w, h);
-        ctx.save();
-        ctx.beginPath();
-        if (state.locked) {
-          ctx.rect(0, 0, w, h);
-        } else {
-          ctx.arc(state.pointerX * w, state.pointerY * h, Math.min(w, h) * 0.24, 0, Math.PI * 2);
-        }
-        ctx.clip();
-        ctx.drawImage(helmetImg, 0, 0, w, h);
-        ctx.restore();
-      },
-    };
-  }
-
-  const maskProg = createProgram(gl, VERTEX_SRC, MASK_FRAG_SRC);
-  const viewProg = createProgram(gl, VERTEX_SRC, VIEW_FRAG_SRC);
-
-  const quad = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-
-  const faceTex = createImageTexture(gl, faceImg);
-  const helmetTex = createImageTexture(gl, helmetImg);
-
-  let targetA = null;
-  let targetB = null;
+  const rotorEl = stageEl.querySelector('#hero-card-rotor') || stageEl;
+  const deckBtns = Array.from(stageEl.querySelectorAll('[data-card-idx]'));
 
   const resize = () => {
-    const rect = stageEl.getBoundingClientRect();
+    const rect = canvasEl.getBoundingClientRect();
     state.dpr = Math.min(window.devicePixelRatio || 1, 2);
     state.width = Math.max(1, Math.round(rect.width));
     state.height = Math.max(1, Math.round(rect.height));
     canvasEl.width = Math.round(state.width * state.dpr);
     canvasEl.height = Math.round(state.height * state.dpr);
-
-    const mw = Math.max(160, Math.round(state.width * 0.5));
-    const mh = Math.max(160, Math.round(state.height * 0.5));
-    if (targetA) {
-      gl.deleteTexture(targetA.tex);
-      gl.deleteFramebuffer(targetA.fbo);
-      gl.deleteTexture(targetB.tex);
-      gl.deleteFramebuffer(targetB.fbo);
-    }
-    targetA = createTarget(gl, mw, mh);
-    targetB = createTarget(gl, mw, mh);
   };
-
   resize();
   new ResizeObserver(resize).observe(stageEl);
 
-  const uMask = {
-    prev: gl.getUniformLocation(maskProg, 'uPrev'),
-    texSize: gl.getUniformLocation(maskProg, 'uTexSize'),
-    view: gl.getUniformLocation(maskProg, 'uView'),
-    from: gl.getUniformLocation(maskProg, 'uFrom'),
-    to: gl.getUniformLocation(maskProg, 'uTo'),
-    radius: gl.getUniformLocation(maskProg, 'uRadius'),
-    fade: gl.getUniformLocation(maskProg, 'uFade'),
-    strength: gl.getUniformLocation(maskProg, 'uStrength'),
-    time: gl.getUniformLocation(maskProg, 'uTime'),
+  const onPointer = (e) => {
+    const rect = stageEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    state.px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    state.py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    state.hovering = true;
+  };
+  stageEl.addEventListener('pointerenter', onPointer);
+  stageEl.addEventListener('pointermove', onPointer);
+  stageEl.addEventListener('pointerleave', () => {
+    state.hovering = false;
+  });
+
+  const gl = canvasEl.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
+
+  const makeTextureFromImage = (img) => {
+    if (!gl || !img) return null;
+    const t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    return t;
   };
 
-  const uView = {
-    face: gl.getUniformLocation(viewProg, 'uFace'),
-    helmet: gl.getUniformLocation(viewProg, 'uHelmet'),
-    mask: gl.getUniformLocation(viewProg, 'uMask'),
-    view: gl.getUniformLocation(viewProg, 'uView'),
-    faceRes: gl.getUniformLocation(viewProg, 'uFaceRes'),
-    helmetRes: gl.getUniformLocation(viewProg, 'uHelmetRes'),
-    time: gl.getUniformLocation(viewProg, 'uTime'),
-    lockMix: gl.getUniformLocation(viewProg, 'uLockMix'),
-    pointerNorm: gl.getUniformLocation(viewProg, 'uPointerNorm'),
+  let prog = null;
+  let u = {};
+  let vao = null;
+
+  if (gl) {
+    prog = gl.createProgram();
+    const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SRC);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, CARD_FRAG);
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+
+    const names = [
+      'uArt', 'uArtNext', 'uSize',
+      'uTexSize', 'uFocus', 'uZoom', 'uFaceCenter', 'uFaceRadii',
+      'uNextTexSize', 'uNextFocus', 'uNextZoom', 'uNextFaceCenter', 'uNextFaceRadii',
+      'uBlend', 'uAspect', 'uTilt', 'uLight', 'uPreset', 'uFrame', 'uRadius', 'uRimColor', 'uTime',
+    ];
+    names.forEach((n) => { u[n] = gl.getUniformLocation(prog, n); });
+    vao = gl.createVertexArray();
+  }
+
+  const loaded = [];
+  const firstImg = await loadImage(scenes[0].src);
+  loaded.push({ ...scenes[0], img: firstImg, tex: makeTextureFromImage(firstImg) });
+  state.lastSwitchAt = performance.now();
+
+  // Load remaining scenes sequentially in background so Scene 2 is ready immediately
+  (async () => {
+    for (const sc of scenes.slice(1)) {
+      try {
+        const img = await loadImage(sc.src);
+        loaded.push({ ...sc, img, tex: makeTextureFromImage(img) });
+      } catch (err) {
+        console.warn('[Card] Skipped extra scene:', sc.src, err);
+      }
+    }
+  })();
+
+  const syncDeckUi = (activeIdx) => {
+    const sc = loaded[activeIdx] || scenes[0];
+    deckBtns.forEach((btn, idx) => btn.classList.toggle('is-active', idx === activeIdx));
+    onSceneChange?.(sc);
   };
 
-  const bindQuad = (prog) => {
-    const loc = gl.getAttribLocation(prog, 'aPos');
-    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const transitionTo = (targetIdx) => {
+    if (loaded.length < 2) return loaded[0];
+    const resolved = ((targetIdx % loaded.length) + loaded.length) % loaded.length;
+    if (state.transitioning) {
+      state.currIdx = state.nextIdx;
+    }
+    if (resolved === state.currIdx) {
+      state.lastSwitchAt = performance.now();
+      return loaded[resolved];
+    }
+    state.nextIdx = resolved;
+    state.transitioning = true;
+    state.blend = 0;
+    state.lastSwitchAt = performance.now();
+    syncDeckUi(resolved);
+    return loaded[resolved];
   };
+
+  syncDeckUi(0);
+  onModeChange?.(FILTER_PRESETS[state.presetIdx]);
+
+  // Keep auto-cycle responsive even if rAF cadence fluctuates
+  const autoTimer = setInterval(() => {
+    if (document.hidden) return;
+    if (!state.transitioning && loaded.length > 1 && performance.now() - state.lastSwitchAt >= AUTO_SWITCH_MS) {
+      transitionTo(state.currIdx + 1);
+    }
+  }, 250);
+  window.addEventListener('beforeunload', () => clearInterval(autoTimer), { once: true });
+
+  deckBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.cardIdx);
+      if (Number.isFinite(idx) && idx < loaded.length) transitionTo(idx);
+    });
+  });
+
+  let prevMs = performance.now();
 
   return {
     toggleLock() {
-      state.locked = !state.locked;
-      onModeChange?.(state.locked);
-      return state.locked;
+      state.presetIdx = (state.presetIdx + 1) % FILTER_PRESETS.length;
+      const preset = FILTER_PRESETS[state.presetIdx];
+      onModeChange?.(preset);
+      return preset;
     },
-    setLocked(next) {
-      state.locked = Boolean(next);
-      onModeChange?.(state.locked);
+    nextScene() {
+      const base = state.transitioning ? state.nextIdx : state.currIdx;
+      return transitionTo(base + 1);
     },
     step(timeMs) {
-      if (!targetA || !targetB) return;
-      const t = timeMs * 0.001;
+      const dt = Math.min(0.033, Math.max(0.008, (timeMs - prevMs) * 0.001));
+      prevMs = timeMs;
 
-      state.lockMix += ((state.locked ? 1 : 0) - state.lockMix) * (prefersReducedMotion ? 1 : 0.12);
-
-      // Gentle ambient figure-eight whisper around visor region when idle so visitors immediately discover the effect
-      if (!state.hovering && !prefersReducedMotion) {
-        state.idleAngle += 0.018;
-        state.targetX = 0.52 + Math.cos(state.idleAngle) * 0.11;
-        state.targetY = 0.36 + Math.sin(state.idleAngle * 1.5) * 0.07;
-        state.strength = 0.55;
-      } else {
-        state.strength += ((state.hovering ? 1 : 0) - state.strength) * 0.08;
+      // Auto-advance to the next photo smoothly
+      if (!state.transitioning && loaded.length > 1 && timeMs - state.lastSwitchAt >= AUTO_SWITCH_MS) {
+        transitionTo(state.currIdx + 1);
       }
 
-      state.prevX = state.pointerX;
-      state.prevY = state.pointerY;
-      state.pointerX += (state.targetX - state.pointerX) * 0.22;
-      state.pointerY += (state.targetY - state.pointerY) * 0.22;
+      if (state.transitioning) {
+        const stepSpeed = prefersReducedMotion ? 1 : dt / TRANSITION_SEC;
+        state.blend = Math.min(1, state.blend + stepSpeed);
+        if (state.blend >= 1) {
+          state.currIdx = state.nextIdx;
+          state.transitioning = false;
+          state.blend = 0;
+          state.lastSwitchAt = timeMs;
+        }
+      }
 
-      const radius = Math.min(state.width, state.height) * (state.hovering ? 0.24 : 0.15);
+      const scA = loaded[state.currIdx] || loaded[0];
+      const scB = (state.transitioning ? loaded[state.nextIdx] : scA) || scA;
+      const preset = FILTER_PRESETS[state.presetIdx];
 
-      // Pass 1: update liquid blob ping-pong trail buffer
-      gl.bindFramebuffer(gl.FRAMEBUFFER, targetB.fbo);
-      gl.viewport(0, 0, targetB.w, targetB.h);
-      gl.useProgram(maskProg);
-      bindQuad(maskProg);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, targetA.tex);
-      gl.uniform1i(uMask.prev, 0);
-      gl.uniform2f(uMask.texSize, targetB.w, targetB.h);
-      gl.uniform2f(uMask.view, state.width, state.height);
-      gl.uniform2f(uMask.from, state.prevX * state.width, state.prevY * state.height);
-      gl.uniform2f(uMask.to, state.pointerX * state.width, state.pointerY * state.height);
-      gl.uniform1f(uMask.radius, radius);
-      gl.uniform1f(uMask.fade, state.hovering ? 0.011 : 0.018);
-      gl.uniform1f(uMask.strength, prefersReducedMotion ? 0 : state.strength);
-      gl.uniform1f(uMask.time, t);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      let targetTiltX = 0;
+      let targetTiltY = 0;
+      let targetLightX = 0.5;
+      let targetLightY = 0.42;
 
-      // Swap ping-pong buffers
-      const tmp = targetA;
-      targetA = targetB;
-      targetB = tmp;
+      if (state.hovering) {
+        const nx = (state.px - 0.5) * 2;
+        const ny = (state.py - 0.5) * 2;
+        const maxDeg = 10 * (Math.PI / 180);
+        targetTiltX = -ny * maxDeg;
+        targetTiltY = nx * maxDeg;
+        targetLightX = state.px;
+        targetLightY = state.py;
+      } else if (!prefersReducedMotion) {
+        state.idlePhase += dt * 1.1;
+        const maxIdle = 3.8 * (Math.PI / 180);
+        targetTiltX = Math.sin(state.idlePhase * 0.85) * maxIdle;
+        targetTiltY = Math.cos(state.idlePhase * 0.68) * maxIdle;
+        targetLightX = 0.5 + Math.cos(state.idlePhase * 0.82) * 0.36;
+        targetLightY = 0.44 + Math.sin(state.idlePhase * 1.05) * 0.28;
+      }
 
-      // Pass 2: composite Portrait <-> Helmet through liquid mask + rim energy
+      const stiffness = 140;
+      const damping = 18;
+      state.velX += ((targetTiltX - state.tiltX) * stiffness - state.velX * damping) * dt;
+      state.velY += ((targetTiltY - state.tiltY) * stiffness - state.velY * damping) * dt;
+      state.tiltX += state.velX * dt;
+      state.tiltY += state.velY * dt;
+
+      state.lightVx += ((targetLightX - state.lightX) * stiffness - state.lightVx * damping) * dt;
+      state.lightVy += ((targetLightY - state.lightY) * stiffness - state.lightVy * damping) * dt;
+      state.lightX += state.lightVx * dt;
+      state.lightY += state.lightVy * dt;
+
+      if (rotorEl && rotorEl !== stageEl && !prefersReducedMotion) {
+        const degX = (state.tiltX * 180) / Math.PI;
+        const degY = (state.tiltY * 180) / Math.PI;
+        const scale = state.hovering ? 1.025 : 1.0;
+        rotorEl.style.transform = `perspective(1100px) rotateX(${degX.toFixed(2)}deg) rotateY(${degY.toFixed(2)}deg) scale(${scale})`;
+      }
+
+      if (!gl || !prog || !scA?.tex || !scB?.tex) return;
+      const easedBlend = state.transitioning
+        ? state.blend * state.blend * (3 - 2 * state.blend)
+        : 0;
+
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvasEl.width, canvasEl.height);
-      gl.useProgram(viewProg);
-      bindQuad(viewProg);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+
+      gl.useProgram(prog);
+      gl.bindVertexArray(vao);
 
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, faceTex);
-      gl.uniform1i(uView.face, 0);
+      gl.bindTexture(gl.TEXTURE_2D, scA.tex);
+      gl.uniform1i(u.uArt, 0);
 
       gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, helmetTex);
-      gl.uniform1i(uView.helmet, 1);
+      gl.bindTexture(gl.TEXTURE_2D, scB.tex);
+      gl.uniform1i(u.uArtNext, 1);
 
-      gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D, targetA.tex);
-      gl.uniform1i(uView.mask, 2);
+      gl.uniform2f(u.uSize, canvasEl.width, canvasEl.height);
 
-      gl.uniform2f(uView.view, canvasEl.width, canvasEl.height);
-      gl.uniform2f(uView.faceRes, faceImg.naturalWidth || 1600, faceImg.naturalHeight || 1066);
-      gl.uniform2f(uView.helmetRes, helmetImg.naturalWidth || 1600, helmetImg.naturalHeight || 1066);
-      gl.uniform1f(uView.time, t);
-      gl.uniform1f(uView.lockMix, state.lockMix);
-      gl.uniform2f(uView.pointerNorm, state.pointerX, state.pointerY);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.uniform2f(u.uTexSize, scA.img.naturalWidth || 935, scA.img.naturalHeight || 623);
+      gl.uniform2f(u.uFocus, scA.focus[0], scA.focus[1]);
+      gl.uniform1f(u.uZoom, scA.zoom);
+      gl.uniform2f(u.uFaceCenter, scA.faceCenter[0], scA.faceCenter[1]);
+      gl.uniform2f(u.uFaceRadii, scA.faceRadii[0], scA.faceRadii[1]);
+
+      gl.uniform2f(u.uNextTexSize, scB.img.naturalWidth || 935, scB.img.naturalHeight || 623);
+      gl.uniform2f(u.uNextFocus, scB.focus[0], scB.focus[1]);
+      gl.uniform1f(u.uNextZoom, scB.zoom);
+      gl.uniform2f(u.uNextFaceCenter, scB.faceCenter[0], scB.faceCenter[1]);
+      gl.uniform2f(u.uNextFaceRadii, scB.faceRadii[0], scB.faceRadii[1]);
+
+      gl.uniform1f(u.uBlend, easedBlend);
+      gl.uniform1f(u.uAspect, canvasEl.height / Math.max(canvasEl.width, 1));
+      gl.uniform2f(u.uTilt, state.tiltX, state.tiltY);
+      gl.uniform2f(u.uLight, state.lightX, state.lightY);
+      gl.uniform1i(u.uPreset, preset.id);
+      gl.uniform1f(u.uFrame, 0.016);
+      gl.uniform1f(u.uRadius, 0.042);
+      gl.uniform3f(u.uRimColor, preset.rimColor[0], preset.rimColor[1], preset.rimColor[2]);
+      gl.uniform1f(u.uTime, timeMs * 0.001);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
   };
 }

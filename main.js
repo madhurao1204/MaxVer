@@ -29,7 +29,9 @@ const toggleBtn = document.getElementById('btn-toggle');
 const topBtn = document.getElementById('btn-top');
 const footerTopBtn = document.getElementById('footer-top');
 const visorBtn = document.getElementById('btn-visor');
+const sceneBtn = document.getElementById('btn-scene');
 const visorBadge = document.getElementById('visor-mode-label');
+const sceneBadge = document.getElementById('scene-pair-label');
 const motionStatus = document.getElementById('motion-status');
 const heroStage = document.getElementById('helmet-stage');
 const navLinks = Array.from(document.querySelectorAll('nav a[data-nav]'));
@@ -79,17 +81,17 @@ const circuitLab = initCircuitLab({
   prefersReducedMotion: reducedMotion,
 });
 
-// Lando-style WebGL2 fluid portrait-to-helmet reveal
+// WebGL2 3D Holographic Collector Card Showcase (HoloCard from react-bits-main)
 let helmetCtrl = null;
 initHelmetReveal({
   stageEl: heroStage,
   canvasEl: document.getElementById('helmet-canvas'),
-  faceSrc: './assets/ad-portrait-2026.jpg',
-  helmetSrc: './assets/lv-helmet-2026.jpg',
   prefersReducedMotion: reducedMotion,
-  onModeChange: (locked) => {
-    if (visorBtn) visorBtn.textContent = locked ? 'FLUID REVEAL' : 'LOCK HELMET';
-    if (visorBadge) visorBadge.textContent = locked ? 'VISOR // HELMET LOCKED' : 'VISOR // MOVE CURSOR ANYWHERE TO REVEAL HELMET';
+  onModeChange: (preset) => {
+    if (visorBadge && preset?.name) visorBadge.textContent = `${preset.name} // FACE CLEAR`;
+  },
+  onSceneChange: (scene) => {
+    if (sceneBadge && scene?.tag) sceneBadge.textContent = scene.tag;
   },
 }).then((ctrl) => {
   helmetCtrl = ctrl;
@@ -97,6 +99,10 @@ initHelmetReveal({
 
 visorBtn?.addEventListener('click', () => {
   helmetCtrl?.toggleLock();
+});
+
+sceneBtn?.addEventListener('click', () => {
+  helmetCtrl?.nextScene();
 });
 
 // React-Bits-inspired FX suite
@@ -136,50 +142,69 @@ if (revealNodes.length) {
   revealNodes.forEach((n) => revealIo.observe(n));
 }
 
-// Vanta WebGL backdrops (from vanta-master vendor bundle)
+// Vanta WebGL backdrops (lazy-mounted when scrolled near viewport so Hero renders immediately)
 const vantaInstances = [];
 if (!reducedMotion && window.VANTA && window.THREE) {
-  try {
-    if (document.getElementById('vanta-telemetry') && window.VANTA.NET) {
-      vantaInstances.push(
-        window.VANTA.NET({
-          el: '#vanta-telemetry',
-          mouseControls: true,
-          touchControls: true,
-          gyroControls: false,
-          scale: 1,
-          scaleMobile: 1.5,
-          color: 0xff2a00,
-          backgroundColor: 0x09090b,
-          points: 11,
-          maxDistance: 21,
-          spacing: 17,
-          showDots: true,
-        })
-      );
-    }
-    if (document.getElementById('vanta-circuits') && window.VANTA.FOG) {
-      vantaInstances.push(
-        window.VANTA.FOG({
-          el: '#vanta-circuits',
-          mouseControls: false,
-          touchControls: false,
-          gyroControls: false,
-          scale: 1.5,
-          scaleMobile: 2,
-          highlightColor: 0xd2ff00,
-          midtoneColor: 0xff2a00,
-          lowlightColor: 0x161624,
-          baseColor: 0x0a0a0e,
-          blurFactor: 0.72,
-          speed: 0.85,
-          zoom: 1.05,
-        })
-      );
-    }
-  } catch (err) {
-    console.warn('[VANTA] Skipped WebGL backdrop:', err);
-  }
+  const lazyVanta = (id, initFn) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    let mounted = false;
+    const mount = () => {
+      if (mounted) return;
+      mounted = true;
+      try {
+        const inst = initFn();
+        if (inst) vantaInstances.push(inst);
+      } catch (err) {
+        console.warn(`[VANTA:${id}] Skipped WebGL backdrop:`, err);
+      }
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          mount();
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+    io.observe(el);
+  };
+
+  lazyVanta('vanta-telemetry', () =>
+    (window.VANTA.GLOBE || window.VANTA.NET)?.({
+      el: '#vanta-telemetry',
+      mouseControls: true,
+      touchControls: true,
+      gyroControls: false,
+      minHeight: 200,
+      minWidth: 200,
+      scale: 1,
+      scaleMobile: 1.2,
+      color: 0xd2ff00,
+      color2: 0x38bdf8,
+      backgroundColor: 0x050b1a,
+      size: 1.05,
+    })
+  );
+
+  lazyVanta('vanta-circuits', () =>
+    window.VANTA.FOG?.({
+      el: '#vanta-circuits',
+      mouseControls: false,
+      touchControls: false,
+      gyroControls: false,
+      scale: 1.5,
+      scaleMobile: 2,
+      highlightColor: 0xd2ff00,
+      midtoneColor: 0xff2a00,
+      lowlightColor: 0x161624,
+      baseColor: 0x0a0a0e,
+      blurFactor: 0.72,
+      speed: 0.85,
+      zoom: 1.05,
+    })
+  );
 }
 
 let stopped = false;
@@ -279,6 +304,74 @@ carousel?.addEventListener(
   },
   { passive: false }
 );
+
+// 07 / Interactive Helmet Photo Gallery + Lightbox
+const galleryTiles = Array.from(document.querySelectorAll('[data-gal-idx]'));
+const spotlightWrap = document.getElementById('gallery-spotlight');
+const mainImg = document.getElementById('gallery-main-img');
+const activeIdxEl = document.getElementById('gallery-active-idx');
+const activeTitleEl = document.getElementById('gallery-active-title');
+const activeNoteEl = document.getElementById('gallery-active-note');
+const lightbox = document.getElementById('gallery-lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxCap = document.getElementById('lightbox-cap');
+let galleryIdx = 0;
+
+function selectHelmetPhoto(nextIdx) {
+  if (!galleryTiles.length) return;
+  galleryIdx = ((nextIdx % galleryTiles.length) + galleryTiles.length) % galleryTiles.length;
+  const tile = galleryTiles[galleryIdx];
+  galleryTiles.forEach((btn, idx) => btn.classList.toggle('is-active', idx === galleryIdx));
+
+  const src = tile.dataset.src || '';
+  const title = tile.dataset.title || '';
+  const note = tile.dataset.note || '';
+
+  if (spotlightWrap && mainImg && src) {
+    spotlightWrap.classList.add('is-switching');
+    setTimeout(() => {
+      mainImg.src = src;
+      mainImg.alt = title;
+      if (activeIdxEl) activeIdxEl.textContent = `0${galleryIdx + 1} / 0${galleryTiles.length}`;
+      if (activeTitleEl) activeTitleEl.textContent = title;
+      if (activeNoteEl) activeNoteEl.textContent = note;
+      if (lightboxImg) lightboxImg.src = src;
+      if (lightboxCap) lightboxCap.textContent = title;
+      spotlightWrap.classList.remove('is-switching');
+    }, 120);
+  }
+}
+
+galleryTiles.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const idx = Number(btn.dataset.galIdx);
+    if (Number.isFinite(idx)) selectHelmetPhoto(idx);
+  });
+});
+
+document.getElementById('gal-prev')?.addEventListener('click', () => selectHelmetPhoto(galleryIdx - 1));
+document.getElementById('gal-next')?.addEventListener('click', () => selectHelmetPhoto(galleryIdx + 1));
+
+const openLightbox = () => {
+  if (!lightbox) return;
+  const activeTile = galleryTiles[galleryIdx];
+  if (lightboxImg && activeTile?.dataset.src) lightboxImg.src = activeTile.dataset.src;
+  if (lightboxCap && activeTile?.dataset.title) lightboxCap.textContent = activeTile.dataset.title;
+  lightbox.hidden = false;
+};
+const closeLightbox = () => {
+  if (lightbox) lightbox.hidden = true;
+};
+
+spotlightWrap?.addEventListener('click', openLightbox);
+document.getElementById('gal-zoom')?.addEventListener('click', openLightbox);
+document.getElementById('lightbox-close')?.addEventListener('click', closeLightbox);
+lightbox?.addEventListener('click', (e) => {
+  if (e.target === lightbox) closeLightbox();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && lightbox && !lightbox.hidden) closeLightbox();
+});
 
 // Unified 60fps animation loop (Lenis first, then WebGL & Canvas FX)
 let lastTime = performance.now();
