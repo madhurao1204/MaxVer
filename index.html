@@ -89,11 +89,26 @@ STATE     IDLE</pre>
 
     <main id="top">
       <!-- ================================================================
-           00 / HERO: OFF+BRAND Editorial Layout + Exact Face-to-Helmet Fluid Reveal
+           00 / HERO: Full-Bleed Lando-Style Face <-> Helmet Fluid Stage
            ================================================================ -->
-      <section class="hero" data-sector="HERO" id="hero">
+      <section class="hero" data-sector="HERO" id="helmet-stage">
+        <canvas id="helmet-canvas" class="hero-helmet-canvas"></canvas>
+        <div class="hero-scrim" aria-hidden="true"></div>
         <canvas id="hero-track-canvas" class="hero-track-canvas" aria-hidden="true"></canvas>
-        <div class="hero-grid">
+
+        <div class="hero-visor-hud" aria-hidden="true">
+          <div class="helmet-hud-pill">
+            <span class="live-pulse"></span>
+            <span id="visor-mode-label">VISOR // MOVE CURSOR ANYWHERE TO REVEAL HELMET</span>
+          </div>
+          <div class="helmet-hud-pill muted">
+            <span>AD-PORTRAIT</span>
+            <span class="sep">⇄</span>
+            <span>LV-HELMET #3</span>
+          </div>
+        </div>
+
+        <div class="hero-grid full-bleed">
           <div class="hero-copy">
             <div class="hero-kicker">
               <span class="volt-pill">4× F1 WORLD CHAMPION</span>
@@ -128,28 +143,12 @@ STATE     IDLE</pre>
             </div>
 
             <p class="hero-lead">
-              Born 30 September 1997 in Hasselt, Belgium — racing under the Dutch flag. Move your cursor across the portrait to melt between <strong>Max's Face</strong> and his <strong>2026 #3 Helmet</strong> in real-time WebGL2 fluid physics.
+              Born 30 September 1997 in Hasselt, Belgium — racing under the Dutch flag. Sweep your cursor across the full front page to melt between <strong>Max's Face</strong> and his <strong>2026 #3 Helmet</strong> in real-time WebGL2 fluid physics.
             </p>
 
             <div class="hero-cta-row">
               <a href="#circuits" class="cta-btn volt" data-cursor="SIMULATE">LAUNCH CIRCUIT LAB →</a>
               <a href="#offtrack" class="cta-btn ghost" data-cursor="BIODATA">OFF TRACK DOSSIER ↓</a>
-            </div>
-          </div>
-
-          <!-- Centerpiece Lando-style Face <-> Helmet Fluid Canvas Stage -->
-          <div class="helmet-wrap">
-            <div class="helmet-stage" id="helmet-stage" data-cursor="FLUID MASK">
-              <canvas id="helmet-canvas"></canvas>
-              <div class="helmet-hud-tl">
-                <span class="live-pulse"></span>
-                <span id="visor-mode-label">VISOR // MOVE CURSOR TO REVEAL HELMET</span>
-              </div>
-              <div class="helmet-hud-br">
-                <span>AD-PORTRAIT</span>
-                <span class="sep">⇄</span>
-                <span>LV-HELMET #3</span>
-              </div>
             </div>
           </div>
         </div>

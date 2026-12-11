@@ -123,9 +123,9 @@ void main() {
   rim *= (1.0 - uLockMix);
 
   // Subtle parallax depth shift between portrait & helmet
-  vec2 parallax = (uPointerNorm - 0.5) * 0.018;
-  vec2 faceUv = coverUv(uv + parallax * 0.6, uView, uFaceRes, vec2(0.48, 0.28));
-  vec2 helmetUv = coverUv(uv - parallax * 1.1, uView, uHelmetRes, vec2(0.54, 0.48));
+  vec2 parallax = (uPointerNorm - 0.5) * 0.022;
+  vec2 faceUv = coverUv(uv + parallax * 0.55, uView, uFaceRes, vec2(0.45, 0.24));
+  vec2 helmetUv = coverUv(uv - parallax * 1.15, uView, uHelmetRes, vec2(0.58, 0.48));
 
   // Chromatic aberration shimmer right along the liquid rim
   vec2 aberr = vec2(0.0055, 0.002) * rim;
@@ -408,7 +408,7 @@ export async function initHelmetReveal({
       state.pointerX += (state.targetX - state.pointerX) * 0.22;
       state.pointerY += (state.targetY - state.pointerY) * 0.22;
 
-      const radius = Math.min(state.width, state.height) * (state.hovering ? 0.21 : 0.13);
+      const radius = Math.min(state.width, state.height) * (state.hovering ? 0.24 : 0.15);
 
       // Pass 1: update liquid blob ping-pong trail buffer
       gl.bindFramebuffer(gl.FRAMEBUFFER, targetB.fbo);
@@ -458,13 +458,6 @@ export async function initHelmetReveal({
       gl.uniform1f(uView.lockMix, state.lockMix);
       gl.uniform2f(uView.pointerNorm, state.pointerX, state.pointerY);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-      // Gentle 3D tilt on stage container itself
-      if (!prefersReducedMotion) {
-        const tiltY = (state.pointerX - 0.5) * 7;
-        const tiltX = (0.5 - state.pointerY) * 6;
-        stageEl.style.transform = `perspective(1200px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
-      }
     },
   };
 }

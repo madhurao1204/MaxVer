@@ -338,11 +338,28 @@ nav a.active {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background:
-    radial-gradient(circle at 75% 25%, rgba(255, 42, 0, 0.14), transparent 45%),
-    radial-gradient(circle at 20% 80%, rgba(210, 255, 0, 0.08), transparent 45%),
-    var(--carbon);
+  background: var(--carbon);
   overflow: hidden;
+  touch-action: pan-y;
+}
+
+.hero-helmet-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  display: block;
+}
+
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(9, 9, 11, 0.88) 0%, rgba(9, 9, 11, 0.56) 38%, rgba(9, 9, 11, 0.14) 72%, rgba(9, 9, 11, 0.28) 100%),
+    linear-gradient(180deg, rgba(9, 9, 11, 0.55) 0%, transparent 22%, transparent 72%, rgba(9, 9, 11, 0.78) 100%);
 }
 
 .hero-track-canvas {
@@ -350,8 +367,47 @@ nav a.active {
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 0;
+  z-index: 1;
+  opacity: 0.34;
+  mix-blend-mode: screen;
   pointer-events: none;
+}
+
+.hero-visor-hud {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 clamp(18px, 3.5vw, 44px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.helmet-hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(9, 9, 11, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--volt);
+}
+
+.helmet-hud-pill.muted {
+  color: #fff;
+}
+.helmet-hud-pill .sep {
+  color: var(--crimson);
+  font-weight: 800;
 }
 
 .hero-grid {
@@ -360,11 +416,23 @@ nav a.active {
   width: 100%;
   max-width: 1360px;
   margin: auto;
-  padding: 1.5rem clamp(18px, 3.5vw, 44px) 2.5rem;
+  padding: 2rem clamp(18px, 3.5vw, 44px) 3.5rem;
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   gap: clamp(24px, 4vw, 56px);
   align-items: center;
+  pointer-events: none;
+}
+
+.hero-grid.full-bleed {
+  grid-template-columns: minmax(0, 620px) 1fr;
+}
+
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  pointer-events: auto;
 }
 
 .hero-kicker {
@@ -448,15 +516,10 @@ nav a.active {
 
 .hero-lead {
   max-width: 52ch;
-  color: #d2d3dc;
+  color: #e4e5ed;
   font-size: clamp(0.95rem, 1.25vw, 1.08rem);
   margin: 0 0 1.8rem;
-}
-
-.hero-cta-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
 }
 
 .cta-btn {
@@ -1241,11 +1304,16 @@ nav a.active {
    ========================================================================== */
 @media (max-width: 980px) {
   .hero-grid,
+  .hero-grid.full-bleed,
   .editorial-split,
   .circuit-stage-grid,
   .records-layout,
   .stack-body-grid {
     grid-template-columns: 1fr;
+  }
+
+  .hero-visor-hud {
+    justify-content: flex-start;
   }
 
   .stats-grid {

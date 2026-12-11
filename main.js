@@ -89,7 +89,7 @@ initHelmetReveal({
   prefersReducedMotion: reducedMotion,
   onModeChange: (locked) => {
     if (visorBtn) visorBtn.textContent = locked ? 'FLUID REVEAL' : 'LOCK HELMET';
-    if (visorBadge) visorBadge.textContent = locked ? 'VISOR // HELMET LOCKED' : 'VISOR // MOVE CURSOR TO REVEAL HELMET';
+    if (visorBadge) visorBadge.textContent = locked ? 'VISOR // HELMET LOCKED' : 'VISOR // MOVE CURSOR ANYWHERE TO REVEAL HELMET';
   },
 }).then((ctrl) => {
   helmetCtrl = ctrl;
