@@ -3,415 +3,528 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>MAX VERSTAPPEN // BIODATA · LENIS STYLE</title>
+    <title>MAX VERSTAPPEN // #03 · ON TRACK &amp; OFF TRACK</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./lenis/lenis.css" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <!-- Fixed Animated High-Resolution Background Stage -->
-    <div class="bg-stage" aria-hidden="true">
-      <figure class="bg-layer is-active" data-bg-index="0" data-bg-label="2026 ABU DHABI · PORTRAIT">
-        <img src="./assets/ad-portrait-2026.jpg" alt="" decoding="async" fetchpriority="high" />
-      </figure>
-      <figure class="bg-layer" data-bg-index="1" data-bg-label="2026 ABU DHABI · TROPHY">
-        <img src="./assets/ad-trophy-2026.jpg" alt="" decoding="async" />
-      </figure>
-      <figure class="bg-layer" data-bg-index="2" data-bg-label="2026 INTERLAGOS · PODIUM">
-        <img src="./assets/sp-podium-2026.jpg" alt="" decoding="async" />
-      </figure>
-      <figure class="bg-layer" data-bg-index="3" data-bg-label="2026 ABU DHABI · PODIUM">
-        <img src="./assets/ad-podium-2026.jpg" alt="" decoding="async" />
-      </figure>
-      <figure class="bg-layer" data-bg-index="4" data-bg-label="2026 LAS VEGAS · HELMET">
-        <img src="./assets/lv-helmet-2026.jpg" alt="" decoding="async" />
-      </figure>
-      <div class="bg-grid-overlay"></div>
-      <div class="bg-scrim"></div>
+    <!-- Global ClickSpark Canvas Overlay (React Bits) -->
+    <canvas id="spark-canvas" class="spark-canvas" aria-hidden="true"></canvas>
+
+    <!-- Custom Telemetry Locking TargetCursor (React Bits) -->
+    <div id="target-cursor" class="target-cursor" aria-hidden="true">
+      <span class="tc-corner tl"></span>
+      <span class="tc-corner tr"></span>
+      <span class="tc-corner bl"></span>
+      <span class="tc-corner br"></span>
+      <span class="tc-dot"></span>
+      <span id="target-cursor-label" class="tc-label">0:0</span>
     </div>
 
-    <!-- Floating Fixed Pill Navigation (Lenis Playground Chrome) -->
-    <nav aria-label="Primary">
-      <a href="#top" class="nav-logo" aria-label="Max Verstappen Top">
-        <svg
-          width="15"
-          height="16"
-          viewBox="0 0 15 16"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M8.6273 0C13.4362 0 15 2.35534 15 6.37565C15 11.4112 12.2502 16 6.58123 16L0.221572 16L0 15.7699L2.64556 0.216595L2.86707 0L8.6273 0Z"
-            fill="#E30613"
-          />
-        </svg>
-      </a>
-      <a href="#profile">Profile</a>
-      <a href="#stats">Telemetry</a>
-      <a href="#championships">Titles</a>
-      <a href="#timeline">Seasons</a>
-      <a href="#records">Records</a>
-    </nav>
+    <!-- Floating Pitwall Nav + Animated SVG Signature + 5 Start Lights -->
+    <header class="pitwall-bar">
+      <nav aria-label="Primary">
+        <a href="#top" class="nav-logo" data-nav data-cursor="HOME" aria-label="Max Verstappen Top">
+          <svg width="16" height="17" viewBox="0 0 15 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M8.6273 0C13.4362 0 15 2.35534 15 6.37565C15 11.4112 12.2502 16 6.58123 16L0.221572 16L0 15.7699L2.64556 0.216595L2.86707 0L8.6273 0Z"
+              fill="#FF2A00"
+            />
+          </svg>
+          <span class="nav-num">#03</span>
+        </a>
+        <a href="#offtrack" data-nav data-cursor="OFF TRACK">Off Track</a>
+        <a href="#telemetry" data-nav data-cursor="TELEMETRY">Telemetry</a>
+        <a href="#circuits" data-nav data-cursor="CIRCUITS">Circuits</a>
+        <a href="#championships" data-nav data-cursor="TITLES">Titles</a>
+        <a href="#timeline" data-nav data-cursor="SEASONS">Seasons</a>
+        <a href="#records" data-nav data-cursor="RECORDS">Records</a>
+      </nav>
 
-    <!-- Live Lenis Scroll HUD (Inspired by playground/core & playground/react) -->
-    <aside class="hud" aria-label="Scroll Telemetry">
+      <div class="start-lights" aria-hidden="true" title="F1 Pitwall Telemetry Active">
+        <span class="light is-lit"></span>
+        <span class="light is-lit"></span>
+        <span class="light is-lit"></span>
+        <span class="light is-lit"></span>
+        <span class="light is-volt"></span>
+        <span class="lights-tag">LIGHTS OUT // 2026</span>
+      </div>
+    </header>
+
+    <!-- Scroll-Driven F1 Circuit Minimap + Live Lenis Telemetry HUD -->
+    <aside class="hud" aria-label="Scroll Telemetry and Live Circuit Map">
       <div class="hud-header">
         <span class="hud-dot" id="hud-dot"></span>
-        <span>DRIVER TELEMETRY // #03</span>
+        <span>PITWALL // CAR #03</span>
       </div>
-      <pre id="hud-readout">SCROLL     0
-VELOCITY   0.00
-PROGRESS   0.0%
-SECTOR     HERO
-BG FRAME   2026 ABU DHABI · PORTRAIT
-STATE      IDLE</pre>
+
+      <div class="hud-map-wrap">
+        <svg id="pitwall-map" viewBox="0 0 500 300" aria-hidden="true">
+          <path data-map-bg fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="14" stroke-linejoin="round" />
+          <path data-map-prog fill="none" stroke="#D2FF00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+          <circle data-map-halo r="18" fill="rgba(255,42,0,0.35)" />
+          <circle data-map-car r="8" fill="#FFFFFF" stroke="#FF2A00" stroke-width="4" />
+        </svg>
+        <div id="pitwall-tel" class="hud-map-tel">S1 · 290 KM/H · G7</div>
+      </div>
+
+      <pre id="hud-readout">SCROLL    0 PX
+VELOCITY  0.00
+PROGRESS  0.0%
+SECTOR    HERO
+STATE     IDLE</pre>
+
       <div class="hud-actions">
-        <button type="button" id="btn-toggle">STOP</button>
-        <button type="button" id="btn-top">TOP</button>
+        <button type="button" id="btn-visor" data-cursor="VISOR">LOCK HELMET</button>
+        <button type="button" id="btn-toggle" data-cursor="LENIS">STOP</button>
+        <button type="button" id="btn-top" data-cursor="TOP">TOP</button>
       </div>
     </aside>
 
+    <!-- Top Global Scroll Progress Line -->
+    <div class="global-progress" aria-hidden="true">
+      <div class="scroll-progress-fill" id="progress-fill"></div>
+    </div>
+
     <main id="top">
-      <!-- HERO SECTION (100svh centered monospace style) -->
-      <section class="hero" data-sector="HERO" data-bg="0">
-        <div class="hero-card">
-          <div class="hero-meta">
-            <span class="badge-red">F1 DRIVER DOSSIER</span>
-            <span>CAR #03 · ORACLE RED BULL RACING</span>
-          </div>
+      <!-- ================================================================
+           00 / HERO: OFF+BRAND Editorial Layout + Exact Face-to-Helmet Fluid Reveal
+           ================================================================ -->
+      <section class="hero" data-sector="HERO" id="hero">
+        <canvas id="hero-track-canvas" class="hero-track-canvas" aria-hidden="true"></canvas>
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="hero-kicker">
+              <span class="volt-pill">4× F1 WORLD CHAMPION</span>
+              <span class="mono-tag">ORACLE RED BULL RACING · CAR #03</span>
+            </div>
 
-          <h1 class="hero-title" id="hero-title">
-            MAX EMILIAN<br />VERSTAPPEN
-          </h1>
+            <h1 class="hero-title">
+              <span class="title-row">MAX</span>
+              <span class="title-row accent-stroke">VERSTAPPEN</span>
+            </h1>
 
-          <p class="hero-sub" id="hero-sub">
-            FOUR-TIME FORMULA 1 WORLD DRIVERS' CHAMPION (2021–2024).<br />
-            BORN 30 SEPTEMBER 1997 IN HASSELT, BELGIUM — RACING UNDER THE DUTCH FLAG.
-          </p>
+            <!-- Handwritten-style animated SVG racing signature -->
+            <div class="sig-row" aria-hidden="true">
+              <svg class="driver-sig" viewBox="0 0 380 78" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path
+                  class="sig-path"
+                  d="M12 60 C22 14, 34 10, 42 54 C48 22, 62 18, 68 54 C84 18, 98 16, 110 56 C122 26, 146 22, 162 48 C178 24, 198 20, 214 52 C232 38, 258 32, 286 34 C312 36, 338 20, 366 18"
+                  stroke="#D2FF00"
+                  stroke-width="3.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  class="sig-underline"
+                  d="M18 68 Q185 52 360 60"
+                  stroke="#FF2A00"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <span class="sig-caption" data-decrypt>MV3 // DUTCH LION</span>
+            </div>
 
-          <div class="hero-actions">
-            <a href="#profile" class="pill-btn primary">INSPECT BIODATA ↓</a>
-            <a href="#championships" class="pill-btn">4× TITLES</a>
-          </div>
-        </div>
-
-        <div class="scroll-progress-bar" aria-hidden="true">
-          <div class="scroll-progress-fill" id="progress-fill"></div>
-        </div>
-      </section>
-
-      <!-- BIODATA SWISS GRID (Inspired by playground/nested-smooth) -->
-      <section id="profile" class="section-block" data-sector="BIODATA" data-bg="1">
-        <div class="section-head">
-          <span class="tag">01 / BIODATA</span>
-          <h2>PERSONAL &amp; RACING PROFILE</h2>
-        </div>
-
-        <div class="swiss-grid">
-          <div class="cell">
-            <span class="label">FULL NAME</span>
-            <strong class="value">Max Emilian Verstappen</strong>
-          </div>
-          <div class="cell">
-            <span class="label">DATE OF BIRTH</span>
-            <strong class="value">30 September 1997</strong>
-          </div>
-          <div class="cell">
-            <span class="label">BIRTHPLACE</span>
-            <strong class="value">Hasselt, Limburg, Belgium</strong>
-          </div>
-          <div class="cell">
-            <span class="label">NATIONALITY</span>
-            <strong class="value">Dutch (Netherlands)</strong>
-          </div>
-          <div class="cell">
-            <span class="label">HEIGHT</span>
-            <strong class="value">1.81 m (5 ft 11 in)</strong>
-          </div>
-          <div class="cell">
-            <span class="label">RACING NUMBER</span>
-            <strong class="value accent">#3 (2026–) · #1 (2022–25) · #33 (2015–21)</strong>
-          </div>
-          <div class="cell">
-            <span class="label">CURRENT TEAM</span>
-            <strong class="value">Oracle Red Bull Racing</strong>
-          </div>
-          <div class="cell">
-            <span class="label">FORMER TEAM</span>
-            <strong class="value">Scuderia Toro Rosso (2015–2016)</strong>
-          </div>
-          <div class="cell">
-            <span class="label">F1 DEBUT</span>
-            <strong class="value">2015 Australian Grand Prix (Age 17y 166d)</strong>
-          </div>
-          <div class="cell">
-            <span class="label">FIRST GRAND PRIX WIN</span>
-            <strong class="value">2016 Spanish Grand Prix (Age 18y 228d)</strong>
-          </div>
-          <div class="cell">
-            <span class="label">PARENTS</span>
-            <strong class="value">Jos Verstappen (F1) &amp; Sophie Kumpen (Karting)</strong>
-          </div>
-          <div class="cell">
-            <span class="label">KARTING WORLD TITLE</span>
-            <strong class="value">2013 CIK-FIA World KZ Championship</strong>
-          </div>
-        </div>
-      </section>
-
-      <!-- CAREER TELEMETRY COUNTERS -->
-      <section id="stats" class="section-block dark-band" data-sector="TELEMETRY" data-bg="2">
-        <div class="section-head">
-          <span class="tag">02 / CAREER TELEMETRY</span>
-          <h2>FORMULA 1 TOTALS (THROUGH 2026)</h2>
-        </div>
-
-        <div class="stats-grid">
-          <article class="stat-card highlight">
-            <span class="stat-num">04</span>
-            <span class="stat-label">WORLD CHAMPIONSHIPS</span>
-            <span class="stat-note">2021 · 2022 · 2023 · 2024</span>
-          </article>
-          <article class="stat-card">
-            <span class="stat-num">76</span>
-            <span class="stat-label">GRAND PRIX WINS</span>
-            <span class="stat-note">3rd All-Time F1 Wins</span>
-          </article>
-          <article class="stat-card">
-            <span class="stat-num">141</span>
-            <span class="stat-label">PODIUM FINISHES</span>
-            <span class="stat-note">2016–2026</span>
-          </article>
-          <article class="stat-card">
-            <span class="stat-num">51</span>
-            <span class="stat-label">POLE POSITIONS</span>
-            <span class="stat-note">First at 2019 Hungary</span>
-          </article>
-          <article class="stat-card">
-            <span class="stat-num">256</span>
-            <span class="stat-label">GRAND PRIX ENTRIES</span>
-            <span class="stat-note">12 F1 Seasons</span>
-          </article>
-          <article class="stat-card">
-            <span class="stat-num">3,785.5</span>
-            <span class="stat-label">CAREER POINTS</span>
-            <span class="stat-note">All-time Red Bull leader</span>
-          </article>
-        </div>
-      </section>
-
-      <!-- COLOR-BLOCKED STACKING CARDS (Inspired by playground/snap/style.css) -->
-      <section id="championships" class="snap-showcase" data-sector="CHAMPIONSHIPS" data-bg="3">
-        <div class="section-head padded-head">
-          <span class="tag">03 / WORLD TITLES &amp; CAMPAIGNS</span>
-          <h2>STICKY PALETTE BLOCKS</h2>
-        </div>
-
-        <div class="snap-section snap-blue">
-          <div class="snap-inner">
-            <div class="snap-meta">TITLE 01 // 2021 · RB16B</div>
-            <div class="snap-year">2021</div>
-            <p class="snap-copy">
-              <strong>395.5 PTS · 10 WINS · 18 PODIUMS · 10 POLES</strong><br />
-              Maiden World Drivers' Championship sealed on the final lap in Abu Dhabi — Red Bull's first drivers' crown since 2013.
+            <p class="hero-lead">
+              Born 30 September 1997 in Hasselt, Belgium — racing under the Dutch flag. Move your cursor across the portrait to melt between <strong>Max's Face</strong> and his <strong>2026 #3 Helmet</strong> in real-time WebGL2 fluid physics.
             </p>
+
+            <div class="hero-cta-row">
+              <a href="#circuits" class="cta-btn volt" data-cursor="SIMULATE">LAUNCH CIRCUIT LAB →</a>
+              <a href="#offtrack" class="cta-btn ghost" data-cursor="BIODATA">OFF TRACK DOSSIER ↓</a>
+            </div>
+          </div>
+
+          <!-- Centerpiece Lando-style Face <-> Helmet Fluid Canvas Stage -->
+          <div class="helmet-wrap">
+            <div class="helmet-stage" id="helmet-stage" data-cursor="FLUID MASK">
+              <canvas id="helmet-canvas"></canvas>
+              <div class="helmet-hud-tl">
+                <span class="live-pulse"></span>
+                <span id="visor-mode-label">VISOR // MOVE CURSOR TO REVEAL HELMET</span>
+              </div>
+              <div class="helmet-hud-br">
+                <span>AD-PORTRAIT</span>
+                <span class="sep">⇄</span>
+                <span>LV-HELMET #3</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="snap-section snap-yellow">
-          <div class="snap-inner">
-            <div class="snap-meta">TITLE 02 // 2022 · RB18</div>
-            <div class="snap-year">2022</div>
-            <p class="snap-copy">
-              <strong>454 PTS · 15 WINS · 17 PODIUMS · 7 POLES</strong><br />
-              Mastered the new ground-effect regulations, clinching the title at Suzuka with four rounds to spare.
-            </p>
+        <!-- Dual ScrollVelocity Kinetic Ribbons (React Bits + Lenis Velocity) -->
+        <div class="velocity-ribbons" aria-hidden="true">
+          <div class="vel-row">
+            <div class="vel-track" data-vel-track data-speed="54">
+              <span>MAX VERSTAPPEN <b>#03</b> · 4× WORLD CHAMPION · 76 GP WINS · 141 PODIUMS · 51 POLES ·&nbsp;</span>
+              <span>MAX VERSTAPPEN <b>#03</b> · 4× WORLD CHAMPION · 76 GP WINS · 141 PODIUMS · 51 POLES ·&nbsp;</span>
+            </div>
           </div>
-        </div>
-
-        <div class="snap-section snap-violet">
-          <div class="snap-inner">
-            <div class="snap-meta">TITLE 03 // 2023 · RB19</div>
-            <div class="snap-year">2023</div>
-            <p class="snap-copy">
-              <strong>575 PTS · 19 WINS · 21 PODIUMS · 12 POLES</strong><br />
-              Most dominant season in Formula 1 history: 86.36% win rate and an all-time record 10 consecutive Grand Prix victories.
-            </p>
-          </div>
-        </div>
-
-        <div class="snap-section snap-orange">
-          <div class="snap-inner">
-            <div class="snap-meta">TITLE 04 // 2024 · RB20</div>
-            <div class="snap-year">2024</div>
-            <p class="snap-copy">
-              <strong>437 PTS · 9 WINS · 14 PODIUMS · 8 POLES</strong><br />
-              Fourth consecutive championship wrapped up under the lights in Las Vegas after a wet-weather masterclass from P17 in Brazil.
-            </p>
-          </div>
-        </div>
-
-        <div class="snap-section snap-dark">
-          <div class="snap-inner">
-            <div class="snap-meta">RUNNER-UP CAMPAIGNS // 2025 &amp; 2026</div>
-            <div class="snap-year">25–26</div>
-            <p class="snap-copy">
-              <strong>2025: 2ND (421 PTS · 8 WINS) &nbsp;|&nbsp; 2026: 2ND (341 PTS · 5 WINS · 14 PODIUMS)</strong><br />
-              Missed a fifth straight crown by just 2 points in 2025, then switched to Car #3 for 2026 to finish 2nd overall.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <!-- NESTED HORIZONTAL SEASON TRACK (Inspired by playground/horizontal & playground/nested-smooth) -->
-      <section id="timeline" class="section-block" data-sector="TIMELINE" data-bg="4">
-        <div class="section-head">
-          <span class="tag">04 / SEASON-BY-SEASON ARCHIVE</span>
-          <h2>HORIZONTAL NESTED SCROLLER (SCROLL SIDEWAYS INSIDE TRACK)</h2>
-        </div>
-
-        <div class="carousel" id="season-carousel" tabindex="0" aria-label="F1 Seasons">
-          <div class="track">
-            <div class="slide pink-a">
-              <span class="slide-year">2015</span>
-              <strong>TORO ROSSO · #33</strong>
-              <span>P12 · 49 PTS · Youngest F1 starter (17y 166d)</span>
-            </div>
-            <div class="slide pink-b">
-              <span class="slide-year">2016</span>
-              <strong>TORO ROSSO → RED BULL</strong>
-              <span>P5 · 204 PTS · 1 Win (Spain, youngest winner)</span>
-            </div>
-            <div class="slide pink-c">
-              <span class="slide-year">2017</span>
-              <strong>RED BULL RACING</strong>
-              <span>P6 · 168 PTS · 2 Wins (Malaysia, Mexico)</span>
-            </div>
-            <div class="slide pink-a">
-              <span class="slide-year">2018</span>
-              <strong>RED BULL RACING</strong>
-              <span>P4 · 249 PTS · 2 Wins · 11 Podiums</span>
-            </div>
-            <div class="slide pink-b">
-              <span class="slide-year">2019</span>
-              <strong>RED BULL HONDA</strong>
-              <span>P3 · 278 PTS · 3 Wins · First F1 Pole</span>
-            </div>
-            <div class="slide pink-c">
-              <span class="slide-year">2020</span>
-              <strong>RED BULL RACING</strong>
-              <span>P3 · 214 PTS · 2 Wins · 11 Podiums</span>
-            </div>
-            <div class="slide dark-slide">
-              <span class="slide-year">2021</span>
-              <strong>WORLD CHAMPION #1</strong>
-              <span>P1 · 395.5 PTS · 10 Wins · 18 Podiums</span>
-            </div>
-            <div class="slide dark-slide">
-              <span class="slide-year">2022</span>
-              <strong>WORLD CHAMPION #2</strong>
-              <span>P1 · 454 PTS · 15 Wins · 17 Podiums</span>
-            </div>
-            <div class="slide dark-slide">
-              <span class="slide-year">2023</span>
-              <strong>WORLD CHAMPION #3</strong>
-              <span>P1 · 575 PTS · 19 Wins · 10-in-a-row</span>
-            </div>
-            <div class="slide dark-slide">
-              <span class="slide-year">2024</span>
-              <strong>WORLD CHAMPION #4</strong>
-              <span>P1 · 437 PTS · 9 Wins · 14 Podiums</span>
-            </div>
-            <div class="slide pink-b">
-              <span class="slide-year">2025</span>
-              <strong>RED BULL · #1</strong>
-              <span>P2 · 421 PTS · 8 Wins · 15 Podiums</span>
-            </div>
-            <div class="slide red-slide">
-              <span class="slide-year">2026</span>
-              <strong>RED BULL · #3</strong>
-              <span>P2 · 341 PTS · 5 Wins · 14 Podiums</span>
+          <div class="vel-row outline">
+            <div class="vel-track" data-vel-track data-speed="42">
+              <span>ON TRACK TELEMETRY · ZANDVOORT · SPA · INTERLAGOS · SUZUKA · YAS MARINA ·&nbsp;</span>
+              <span>ON TRACK TELEMETRY · ZANDVOORT · SPA · INTERLAGOS · SUZUKA · YAS MARINA ·&nbsp;</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- RECORDS & NESTED NATIVE SPEC SHEET -->
-      <section id="records" class="section-block" data-sector="RECORDS" data-bg="4">
-        <div class="section-head">
-          <span class="tag">05 / RECORDS &amp; LOGBOOK</span>
-          <h2>HISTORIC MILESTONES + NESTED LOG</h2>
-        </div>
-
-        <div class="records-layout">
-          <div class="records-table-wrap">
-            <table class="records-table">
-              <thead>
-                <tr>
-                  <th>MILESTONE</th>
-                  <th>MARK</th>
-                  <th>YEAR / GP</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Youngest F1 Driver to Start a Race</td>
-                  <td>17 yrs, 166 days</td>
-                  <td>2015 Australia</td>
-                </tr>
-                <tr>
-                  <td>Youngest F1 Points Scorer</td>
-                  <td>17 yrs, 180 days</td>
-                  <td>2015 Malaysia (P7)</td>
-                </tr>
-                <tr>
-                  <td>Youngest F1 Grand Prix Winner</td>
-                  <td>18 yrs, 228 days</td>
-                  <td>2016 Spain</td>
-                </tr>
-                <tr>
-                  <td>Most Wins in a Single Season</td>
-                  <td>19 Wins (86.4%)</td>
-                  <td>2023 Season</td>
-                </tr>
-                <tr>
-                  <td>Most Consecutive Grand Prix Wins</td>
-                  <td>10 Straight Wins</td>
-                  <td>2023 Miami → Italy</td>
-                </tr>
-                <tr>
-                  <td>Most Podiums in a Single Season</td>
-                  <td>21 Podiums</td>
-                  <td>2023 Season</td>
-                </tr>
-                <tr>
-                  <td>Most Points in a Single Season</td>
-                  <td>575 Points</td>
-                  <td>2023 Season</td>
-                </tr>
-              </tbody>
-            </table>
+      <!-- ================================================================
+           01 / OFF TRACK EDITORIAL LIGHT BAND (#F2F1EC Bone Contrast)
+           ================================================================ -->
+      <section id="offtrack" class="editorial-bone" data-sector="OFF TRACK">
+        <div class="container">
+          <div class="section-head light-head" data-reveal>
+            <span class="kicker-pill dark">01 // OFF TRACK &amp; BIODATA</span>
+            <h2 class="display-h2" data-decrypt>DRIVER PROFILE &amp; ORIGINS</h2>
           </div>
 
-          <div class="card-log">
-            <div class="log-head">
-              <strong>RAW BIODATA SPEC (NESTED SCROLLER)</strong>
-              <span>allowNestedScroll: 'smooth'</span>
+          <div class="editorial-split">
+            <div class="swiss-grid bone-grid" data-reveal>
+              <div class="bone-cell" data-cursor="ID">
+                <span class="cell-k">FULL NAME</span>
+                <strong class="cell-v">Max Emilian Verstappen</strong>
+              </div>
+              <div class="bone-cell" data-cursor="DOB">
+                <span class="cell-k">DATE OF BIRTH</span>
+                <strong class="cell-v">30 September 1997</strong>
+              </div>
+              <div class="bone-cell" data-cursor="ORIGIN">
+                <span class="cell-k">BIRTHPLACE</span>
+                <strong class="cell-v">Hasselt, Limburg, Belgium</strong>
+              </div>
+              <div class="bone-cell" data-cursor="FLAG">
+                <span class="cell-k">NATIONALITY</span>
+                <strong class="cell-v">Dutch (Netherlands)</strong>
+              </div>
+              <div class="bone-cell" data-cursor="NUMBER">
+                <span class="cell-k">RACING NUMBERS</span>
+                <strong class="cell-v accent">#3 (2026–) · #1 (2022–25) · #33 (2015–21)</strong>
+              </div>
+              <div class="bone-cell" data-cursor="TEAM">
+                <span class="cell-k">CURRENT TEAM</span>
+                <strong class="cell-v">Oracle Red Bull Racing</strong>
+              </div>
+              <div class="bone-cell" data-cursor="DEBUT">
+                <span class="cell-k">F1 DEBUT</span>
+                <strong class="cell-v">2015 Australian GP (17y 166d)</strong>
+              </div>
+              <div class="bone-cell" data-cursor="WIN #1">
+                <span class="cell-k">FIRST GRAND PRIX WIN</span>
+                <strong class="cell-v">2016 Spanish GP (18y 228d)</strong>
+              </div>
+              <div class="bone-cell" data-cursor="HERITAGE">
+                <span class="cell-k">RACING LINEAGE</span>
+                <strong class="cell-v">Jos Verstappen (F1) &amp; Sophie Kumpen (Karting)</strong>
+              </div>
+              <div class="bone-cell" data-cursor="KARTING">
+                <span class="cell-k">WORLD KARTING CROWN</span>
+                <strong class="cell-v">2013 CIK-FIA World KZ Champion</strong>
+              </div>
             </div>
-            <div class="log-scroller" id="spec-log">
-              <pre>{
+
+            <!-- TiltedCard Editorial Photo Showcase (React Bits) -->
+            <figure class="tilted-showcase" data-tilt data-cursor="2026 TROPHY" data-reveal>
+              <img src="./assets/ad-trophy-2026.jpg" alt="Max Verstappen carrying 2026 trophy" loading="lazy" />
+              <div class="tilted-glare"></div>
+              <figcaption class="tilted-cap">
+                <span class="cap-tag">2026 ABU DHABI</span>
+                <strong>TROPHY WALK · 1.81 M · 76 GP WINS</strong>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           02 / VANTA.NET WEBGL TELEMETRY ARENA (CountUp + DecryptedText)
+           ================================================================ -->
+      <section id="telemetry" class="vanta-band" data-sector="TELEMETRY">
+        <div id="vanta-telemetry" class="vanta-bg" aria-hidden="true"></div>
+        <div class="container relative-z">
+          <div class="section-head" data-reveal>
+            <span class="kicker-pill volt">02 // ON TRACK TELEMETRY</span>
+            <h2 class="display-h2" data-decrypt>CAREER NUMBERS THROUGH 2026</h2>
+          </div>
+
+          <div class="stats-grid" data-reveal>
+            <article class="stat-card hot" data-cursor="4X">
+              <span class="stat-num" data-count="04">04</span>
+              <span class="stat-label">WORLD CHAMPIONSHIPS</span>
+              <span class="stat-note">2021 · 2022 · 2023 · 2024</span>
+            </article>
+            <article class="stat-card" data-cursor="76 WINS">
+              <span class="stat-num" data-count="76">76</span>
+              <span class="stat-label">GRAND PRIX WINS</span>
+              <span class="stat-note">3rd All-Time F1 Victories</span>
+            </article>
+            <article class="stat-card" data-cursor="141 PODIUMS">
+              <span class="stat-num" data-count="141">141</span>
+              <span class="stat-label">PODIUM FINISHES</span>
+              <span class="stat-note">2016–2026 Campaigns</span>
+            </article>
+            <article class="stat-card" data-cursor="51 POLES">
+              <span class="stat-num" data-count="51">51</span>
+              <span class="stat-label">POLE POSITIONS</span>
+              <span class="stat-note">First at 2019 Hungary</span>
+            </article>
+            <article class="stat-card" data-cursor="256 STARTS">
+              <span class="stat-num" data-count="256">256</span>
+              <span class="stat-label">GRAND PRIX ENTRIES</span>
+              <span class="stat-note">12 Formula 1 Seasons</span>
+            </article>
+            <article class="stat-card" data-cursor="POINTS">
+              <span class="stat-num" data-count="3,785.5">3,785.5</span>
+              <span class="stat-label">CAREER POINTS</span>
+              <span class="stat-note">All-time Red Bull leader</span>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           03 / INTERACTIVE F1 CIRCUIT TELEMETRY LAB (Vanta Fog + Canvas Track)
+           ================================================================ -->
+      <section id="circuits" class="circuit-band" data-sector="CIRCUITS">
+        <div id="vanta-circuits" class="vanta-bg" aria-hidden="true"></div>
+        <div class="container relative-z">
+          <div class="circuit-top" data-reveal>
+            <div class="section-head">
+              <span class="kicker-pill crimson">03 // F1 CIRCUIT ANIMATIONS</span>
+              <h2 class="display-h2" data-decrypt>SIGNATURE CIRCUITS LAB</h2>
+            </div>
+            <div class="circuit-tabs" id="circuit-tabs"></div>
+          </div>
+
+          <div class="circuit-stage-grid" data-reveal>
+            <div class="circuit-canvas-card">
+              <div class="circuit-card-head">
+                <div>
+                  <h3 id="circuit-name">CIRCUIT ZANDVOORT</h3>
+                  <p id="circuit-meta">NETHERLANDS · HOME GP // 4.259 KM · 72 LAPS</p>
+                </div>
+                <div class="circuit-legend">
+                  <span><i class="dot-drs"></i> DRS ZONE</span>
+                  <span><i class="dot-brake"></i> BRAKE APEX</span>
+                  <span><i class="dot-car"></i> VER #03</span>
+                </div>
+              </div>
+              <canvas id="circuit-canvas"></canvas>
+              <div class="circuit-live-bar" id="circuit-live-tel">SECTOR S1 · SPEED 280 KM/H · GEAR 7</div>
+            </div>
+
+            <div class="circuit-side">
+              <div class="corners-panel">
+                <div class="panel-label">CORNER TELEMETRY CALLOUTS</div>
+                <div class="corners-grid" id="circuit-corners"></div>
+              </div>
+
+              <figure class="tilted-showcase compact" data-tilt data-cursor="PODIUM">
+                <img src="./assets/sp-podium-2026.jpg" alt="Max Verstappen 2026 podium celebration" loading="lazy" />
+                <div class="tilted-glare"></div>
+                <figcaption class="tilted-cap">
+                  <span class="cap-tag">INTERLAGOS · 2026</span>
+                  <strong>MASTERCLASS PODIUM</strong>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           04 / CHAMPIONSHIP SCROLLSTACK PALETTE BLOCKS (Lenis + React Bits ScrollStack)
+           ================================================================ -->
+      <section id="championships" class="snap-showcase" data-sector="CHAMPIONSHIPS">
+        <div class="container">
+          <div class="section-head" data-reveal>
+            <span class="kicker-pill volt">04 // WORLD TITLES &amp; CAMPAIGNS</span>
+            <h2 class="display-h2" data-decrypt>SCROLL-STACKING ERA CARDS</h2>
+          </div>
+
+          <div class="stack-list">
+            <article class="stack-card card-volt" data-stack-card data-tilt data-cursor="2021">
+              <div class="tilted-glare"></div>
+              <div class="stack-top">
+                <span class="stack-tag">TITLE 01 // 2021 · RB16B</span>
+                <span class="stack-stats">395.5 PTS · 10 WINS · 18 PODIUMS · 10 POLES</span>
+              </div>
+              <div class="stack-body-grid">
+                <div>
+                  <div class="stack-year">2021</div>
+                  <p class="stack-copy">
+                    Maiden World Drivers' Championship sealed on the final lap in Abu Dhabi — Red Bull's first drivers' crown since 2013.
+                  </p>
+                </div>
+                <div class="stack-telemetry-col">
+                  <div class="era-chip">CLINCHED · YAS MARINA</div>
+                  <div class="era-chip">FINAL LAP PASS · TURN 5</div>
+                  <div class="era-chip">HONDA POWER · #33</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="stack-card card-cobalt" data-stack-card data-tilt data-cursor="2022">
+              <div class="tilted-glare"></div>
+              <div class="stack-top">
+                <span class="stack-tag">TITLE 02 // 2022 · RB18</span>
+                <span class="stack-stats">454 PTS · 15 WINS · 17 PODIUMS · 7 POLES</span>
+              </div>
+              <div class="stack-body-grid">
+                <div>
+                  <div class="stack-year">2022</div>
+                  <p class="stack-copy">
+                    Mastered the ground-effect era regulations, clinching the championship in wet conditions at Suzuka with four rounds to spare.
+                  </p>
+                </div>
+                <div class="stack-telemetry-col">
+                  <div class="era-chip">CLINCHED · SUZUKA GP</div>
+                  <div class="era-chip">15 WINS RECORD (AT TIME)</div>
+                  <div class="era-chip">CAR NUMBER · #01</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="stack-card card-crimson" data-stack-card data-tilt data-cursor="2023">
+              <div class="tilted-glare"></div>
+              <div class="stack-top">
+                <span class="stack-tag">TITLE 03 // 2023 · RB19</span>
+                <span class="stack-stats">575 PTS · 19 WINS · 21 PODIUMS · 12 POLES</span>
+              </div>
+              <div class="stack-body-grid">
+                <div>
+                  <div class="stack-year">2023</div>
+                  <p class="stack-copy">
+                    Most dominant campaign in Formula 1 history: an 86.36% win rate and an all-time record 10 consecutive Grand Prix victories.
+                  </p>
+                </div>
+                <div class="stack-telemetry-col">
+                  <div class="era-chip">86.36% WIN RATE</div>
+                  <div class="era-chip">10 CONSECUTIVE WINS</div>
+                  <div class="era-chip">1,003 LAPS LED</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="stack-card card-violet" data-stack-card data-tilt data-cursor="2024">
+              <div class="tilted-glare"></div>
+              <div class="stack-top">
+                <span class="stack-tag">TITLE 04 // 2024 · RB20</span>
+                <span class="stack-stats">437 PTS · 9 WINS · 14 PODIUMS · 8 POLES</span>
+              </div>
+              <div class="stack-body-grid">
+                <div>
+                  <div class="stack-year">2024</div>
+                  <p class="stack-copy">
+                    Fourth consecutive world crown clinched under the Las Vegas lights after an unforgettable wet-weather charge from P17 in Brazil.
+                  </p>
+                </div>
+                <div class="stack-telemetry-col">
+                  <div class="era-chip">CLINCHED · LAS VEGAS</div>
+                  <div class="era-chip">INTERLAGOS · P17 → P1</div>
+                  <div class="era-chip">4× CONSECUTIVE TITLES</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="stack-card card-carbon" data-stack-card data-tilt data-cursor="2025–26">
+              <div class="tilted-glare"></div>
+              <div class="stack-top">
+                <span class="stack-tag">RUNNER-UP CAMPAIGNS // 2025 &amp; 2026</span>
+                <span class="stack-stats">2025: 421 PTS (8W) · 2026: 341 PTS (5W, CAR #3)</span>
+              </div>
+              <div class="stack-year">25–26</div>
+              <div class="stack-bottom-split">
+                <p class="stack-copy">
+                  Missed a fifth straight crown by just 2 points in 2025, then returned to Car #3 for the 2026 new-regulation era to finish P2 overall.
+                </p>
+                <figure class="tilted-showcase mini" data-tilt data-cursor="2026 PODIUM">
+                  <img src="./assets/ad-podium-2026.jpg" alt="2026 Abu Dhabi Grand Prix podium" loading="lazy" />
+                  <div class="tilted-glare"></div>
+                </figure>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           05 / HORIZONTAL PIT-LANE ARCHIVE (Nested Smooth Lenis Scroll)
+           ================================================================ -->
+      <section id="timeline" class="editorial-bone timeline-band" data-sector="TIMELINE">
+        <div class="container">
+          <div class="section-head light-head" data-reveal>
+            <span class="kicker-pill dark">05 // PIT-LANE TIMELINE</span>
+            <h2 class="display-h2" data-decrypt>12 FORMULA 1 SEASONS (SCROLL HORIZONTALLY)</h2>
+          </div>
+
+          <div class="carousel" id="season-carousel" tabindex="0" aria-label="F1 Seasons Horizontal Archive">
+            <div class="track">
+              <div class="slide" data-cursor="2015"><span class="slide-year">2015</span><strong>TORO ROSSO · #33</strong><span>P12 · 49 PTS · Youngest F1 starter (17y 166d)</span></div>
+              <div class="slide" data-cursor="2016"><span class="slide-year">2016</span><strong>TORO ROSSO → RED BULL</strong><span>P5 · 204 PTS · 1 Win (Spain, youngest winner)</span></div>
+              <div class="slide" data-cursor="2017"><span class="slide-year">2017</span><strong>RED BULL RACING</strong><span>P6 · 168 PTS · 2 Wins (Malaysia, Mexico)</span></div>
+              <div class="slide" data-cursor="2018"><span class="slide-year">2018</span><strong>RED BULL RACING</strong><span>P4 · 249 PTS · 2 Wins · 11 Podiums</span></div>
+              <div class="slide" data-cursor="2019"><span class="slide-year">2019</span><strong>RED BULL HONDA</strong><span>P3 · 278 PTS · 3 Wins · First F1 Pole</span></div>
+              <div class="slide" data-cursor="2020"><span class="slide-year">2020</span><strong>RED BULL RACING</strong><span>P3 · 214 PTS · 2 Wins · 11 Podiums</span></div>
+              <div class="slide volt-slide" data-cursor="2021"><span class="slide-year">2021</span><strong>WORLD CHAMPION #1</strong><span>P1 · 395.5 PTS · 10 Wins · 18 Podiums</span></div>
+              <div class="slide volt-slide" data-cursor="2022"><span class="slide-year">2022</span><strong>WORLD CHAMPION #2</strong><span>P1 · 454 PTS · 15 Wins · 17 Podiums</span></div>
+              <div class="slide volt-slide" data-cursor="2023"><span class="slide-year">2023</span><strong>WORLD CHAMPION #3</strong><span>P1 · 575 PTS · 19 Wins · 10-in-a-row</span></div>
+              <div class="slide volt-slide" data-cursor="2024"><span class="slide-year">2024</span><strong>WORLD CHAMPION #4</strong><span>P1 · 437 PTS · 9 Wins · 14 Podiums</span></div>
+              <div class="slide" data-cursor="2025"><span class="slide-year">2025</span><strong>RED BULL · #1</strong><span>P2 · 421 PTS · 8 Wins · 15 Podiums</span></div>
+              <div class="slide crimson-slide" data-cursor="2026"><span class="slide-year">2026</span><strong>RED BULL · #3</strong><span>P2 · 341 PTS · 5 Wins · 14 Podiums</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           06 / RECORDS + NESTED JSON TELEMETRY LOGBOOK
+           ================================================================ -->
+      <section id="records" class="records-band" data-sector="RECORDS">
+        <div class="container">
+          <div class="section-head" data-reveal>
+            <span class="kicker-pill crimson">06 // RECORDS &amp; LOGBOOK</span>
+            <h2 class="display-h2" data-decrypt>ALL-TIME BENCHMARKS</h2>
+          </div>
+
+          <div class="records-layout" data-reveal>
+            <div class="records-table-wrap">
+              <table class="records-table">
+                <thead>
+                  <tr>
+                    <th>MILESTONE</th>
+                    <th>BENCHMARK</th>
+                    <th>YEAR / GP</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Youngest F1 Driver to Start a Race</td><td>17 yrs, 166 days</td><td>2015 Australia</td></tr>
+                  <tr><td>Youngest F1 Points Scorer</td><td>17 yrs, 180 days</td><td>2015 Malaysia (P7)</td></tr>
+                  <tr><td>Youngest F1 Grand Prix Winner</td><td>18 yrs, 228 days</td><td>2016 Spain</td></tr>
+                  <tr><td>Most Wins in a Single Season</td><td>19 Wins (86.4%)</td><td>2023 Season</td></tr>
+                  <tr><td>Most Consecutive Grand Prix Wins</td><td>10 Straight Wins</td><td>2023 Miami → Italy</td></tr>
+                  <tr><td>Most Podiums in a Single Season</td><td>21 Podiums</td><td>2023 Season</td></tr>
+                  <tr><td>Most Points in a Single Season</td><td>575 Points</td><td>2023 Season</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card-log" data-cursor="LOGBOOK">
+              <div class="log-head">
+                <strong>TELEMETRY JSON (NESTED SCROLL)</strong>
+                <span>allowNestedScroll: 'smooth'</span>
+              </div>
+              <div class="log-scroller" id="spec-log">
+                <pre>{
   "driver": "Max Emilian Verstappen",
   "born": "1997-09-30",
   "birthplace": "Hasselt, Belgium",
   "nationality": "Dutch",
   "height_m": 1.81,
-  "car_numbers": {
-    "2015_2021": 33,
-    "2022_2025": 1,
-    "2026_present": 3
-  },
+  "car_numbers": { "2015_2021": 33, "2022_2025": 1, "2026_present": 3 },
   "team": "Oracle Red Bull Racing",
-  "debut": "2015 Australian Grand Prix",
-  "first_win": "2016 Spanish Grand Prix",
   "titles": [2021, 2022, 2023, 2024],
   "career_totals_2026": {
     "entries": 256,
@@ -420,29 +533,33 @@ STATE      IDLE</pre>
     "poles": 51,
     "points": 3785.5
   },
-  "photos": "news.verstappen.com/en/gallery (2026)",
-  "scroll_engine": {
-    "library": "Lenis 1.3.30",
-    "autoRaf": true,
-    "anchors": true,
-    "allowNestedScroll": "smooth",
-    "respectReducedMotion": true
-  }
+  "stack": [
+    "Lenis 1.3.30 Smooth Scroll",
+    "Vanta.js WebGL Backdrops",
+    "React Bits FX (Halftone FBO Mask, ScrollVelocity, DecryptedText, TiltedCard, TargetCursor, ClickSpark)"
+  ]
 }</pre>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <footer class="site-footer" data-sector="FOOTER" data-bg="1">
-        <div class="footer-left">
-          <span>MAX VERSTAPPEN BIODATA · BUILT IN LENIS PLAYGROUND STYLE</span>
-          <span id="motion-status">REDUCED MOTION: CHECKING...</span>
+      <footer class="site-footer" data-sector="FOOTER">
+        <div class="container footer-inner">
+          <div>
+            <div class="footer-brand">MAX VERSTAPPEN // #03</div>
+            <div id="motion-status">SYSTEM DIAGNOSTICS LOADING...</div>
+          </div>
+          <button type="button" class="cta-btn volt" id="footer-top" data-cursor="TOP">BACK TO GRID ↑</button>
         </div>
-        <button type="button" class="pill-btn primary" id="footer-top">BACK TO TOP ↑</button>
       </footer>
     </main>
 
+    <!-- Local standalone Vanta & Three.js bundles -->
+    <script src="./vendor/three.r134.min.js"></script>
+    <script src="./vendor/vanta.net.min.js"></script>
+    <script src="./vendor/vanta.fog.min.js"></script>
     <script type="module" src="./main.js"></script>
   </body>
 </html>
